@@ -64,7 +64,7 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 const inputCls =
   "w-full rounded border border-transparent bg-transparent px-2 py-1 text-sm hover:border-zinc-300 focus:border-blue-500 focus:bg-white focus:outline-none dark:hover:border-zinc-700 dark:focus:bg-zinc-900";
 const selectCls =
-  "rounded px-2 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer max-w-full";
+  "w-full rounded px-1.5 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer";
 
 /** Category options for a select: the live list, plus the current value if it is no longer in the list. */
 function categoryOptions(categories: string[], current: string) {
@@ -250,20 +250,20 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
       )}
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <table className="w-full min-w-[1280px] table-fixed text-left text-sm">
+      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+        <table className="w-full table-fixed text-left text-sm">
           <thead className="sticky top-0 z-10 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:bg-zinc-950">
             <tr>
-              <th className="w-32 px-4 py-3">Jira Number</th>
-              <th className="px-4 py-3">Task details</th>
-              <th className="w-32 px-4 py-3">Priority</th>
-              <th className="w-36 px-4 py-3">Category</th>
-              <th className="w-24 px-4 py-3">PR #</th>
-              <th className="w-36 px-4 py-3">Status</th>
-              <th className="w-20 px-4 py-3 text-center">Merged</th>
-              <th className="w-28 px-4 py-3">Updated</th>
-              <th className="w-72 px-4 py-3">Comments</th>
-              <th className="w-12 px-4 py-3"></th>
+              <th className="w-[9%] px-3 py-3">Jira Number</th>
+              <th className="px-3 py-3">Task details</th>
+              <th className="w-[9%] px-3 py-3">Priority</th>
+              <th className="w-[12%] px-3 py-3">Category</th>
+              <th className="w-[6%] px-3 py-3">PR #</th>
+              <th className="w-[10%] px-3 py-3">Status</th>
+              <th className="w-16 px-2 py-3 text-center">Merged</th>
+              <th className="w-20 px-3 py-3">Updated</th>
+              <th className="w-[18%] px-3 py-3">Comments</th>
+              <th className="w-14 px-2 py-3"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
@@ -287,7 +287,7 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
                   onKeyDown={(e) => e.key === "Enter" && addTask()}
                 />
               </td>
-              <td className="px-4 py-2">
+              <td className="px-3 py-2">
                 <select
                   className={`${selectCls} ${PRIORITY_STYLE[draft.priority]}`}
                   value={draft.priority}
@@ -298,7 +298,7 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
                   ))}
                 </select>
               </td>
-              <td className="px-4 py-2">
+              <td className="px-3 py-2">
                 <select
                   className={`${selectCls} bg-zinc-100 dark:bg-zinc-800`}
                   value={draftCategory}
@@ -319,7 +319,7 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
                   onKeyDown={(e) => e.key === "Enter" && addTask()}
                 />
               </td>
-              <td className="px-4 py-2">
+              <td className="px-3 py-2">
                 <select
                   className={`${selectCls} ${STATUS_STYLE[draft.status]}`}
                   value={draft.status}
@@ -330,14 +330,14 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
                   ))}
                 </select>
               </td>
-              <td className="px-4 py-2 text-center">
+              <td className="px-2 py-2 text-center">
                 <input
                   type="checkbox"
                   checked={draft.mergedToMaster}
                   onChange={(e) => setDraft({ ...draft, mergedToMaster: e.target.checked })}
                 />
               </td>
-              <td className="px-4 py-2 text-xs text-zinc-400">—</td>
+              <td className="px-3 py-2 text-xs text-zinc-400">—</td>
               <td className="px-2 py-2">
                 <input
                   className={inputCls}
@@ -347,11 +347,11 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
                   onKeyDown={(e) => e.key === "Enter" && addTask()}
                 />
               </td>
-              <td className="px-3 py-2 text-center">
+              <td className="px-2 py-2 text-center">
                 <button
                   onClick={addTask}
                   disabled={adding || (!draft.details.trim() && !draft.jiraKey.trim())}
-                  className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-40"
+                  className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-40"
                 >
                   {adding ? "…" : "Add"}
                 </button>
@@ -360,14 +360,14 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
 
             {loading && (
               <tr>
-                <td colSpan={10} className="px-4 py-16 text-center text-zinc-500">
+                <td colSpan={10} className="px-3 py-16 text-center text-zinc-500">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && visible.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-4 py-16 text-center text-zinc-500">
+                <td colSpan={10} className="px-3 py-16 text-center text-zinc-500">
                   {tasks.length === 0 ? "No tasks yet. Add one above." : "Nothing matches the current filters."}
                 </td>
               </tr>
@@ -408,7 +408,7 @@ function TaskRow({
       <td className="px-2 py-2">
         <TextCell value={task.details} onSave={(v) => onUpdate(task._id, { details: v })} />
       </td>
-      <td className="px-4 py-2">
+      <td className="px-3 py-2">
         <select
           className={`${selectCls} ${PRIORITY_STYLE[task.priority]}`}
           value={task.priority}
@@ -419,7 +419,7 @@ function TaskRow({
           ))}
         </select>
       </td>
-      <td className="px-4 py-2">
+      <td className="px-3 py-2">
         <select
           className={`${selectCls} bg-zinc-100 dark:bg-zinc-800`}
           value={task.category}
@@ -438,7 +438,7 @@ function TaskRow({
           onSave={(v) => onUpdate(task._id, { prNumber: v })}
         />
       </td>
-      <td className="px-4 py-2">
+      <td className="px-3 py-2">
         <select
           className={`${selectCls} ${STATUS_STYLE[task.status]}`}
           value={task.status}
@@ -449,14 +449,14 @@ function TaskRow({
           ))}
         </select>
       </td>
-      <td className="px-4 py-2 text-center">
+      <td className="px-2 py-2 text-center">
         <input
           type="checkbox"
           checked={task.mergedToMaster}
           onChange={(e) => onUpdate(task._id, { mergedToMaster: e.target.checked })}
         />
       </td>
-      <td className="px-4 py-2 text-xs text-zinc-500" title={new Date(task.updatedAt).toLocaleString()}>
+      <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-500" title={new Date(task.updatedAt).toLocaleString()}>
         {relativeTime(task.updatedAt)}
       </td>
       <td className="px-2 py-2">
@@ -527,7 +527,7 @@ function TextCell({
   return (
     <div
       onClick={startEditing}
-      className={`min-h-[28px] cursor-text rounded px-2 py-1 hover:bg-zinc-50 dark:hover:bg-zinc-800 ${
+      className={`min-h-[28px] cursor-text break-words rounded px-2 py-1 hover:bg-zinc-50 dark:hover:bg-zinc-800 ${
         mono ? "font-mono text-xs" : ""
       } ${value ? "" : "text-zinc-400"}`}
     >
