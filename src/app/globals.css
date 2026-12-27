@@ -91,3 +91,14 @@ body {
   background: linear-gradient(90deg, #0b1230 0%, #141a44 55%, #1a1040 100%);
   box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5);
 }
+
+/* ---------- Small buttons (modal) ---------- */
+.btn-primary {
+  @apply rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:opacity-40;
+}
+.btn-ghost {
+  @apply rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800;
+}
+.btn-danger {
+  @apply rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-red-700 disabled:opacity-40;
+}

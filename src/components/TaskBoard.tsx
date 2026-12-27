@@ -2,10 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  CATEGORIES,
   PRIORITIES,
   STATUSES,
-  type Category,
   type Priority,
   type Status,
   type Task,
@@ -44,10 +42,11 @@ const EMPTY_DRAFT: TaskInput = {
   jiraKey: "",
   details: "",
   priority: "Medium",
-  category: "Feature",
+  category: "",
   prNumber: "",
   status: "To Do",
   mergedToMaster: false,
+  comments: "",
 };
 
 type SortKey = "priority" | "updated" | "created";
@@ -65,9 +64,14 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 const inputCls =
   "w-full rounded border border-transparent bg-transparent px-2 py-1 text-sm hover:border-zinc-300 focus:border-blue-500 focus:bg-white focus:outline-none dark:hover:border-zinc-700 dark:focus:bg-zinc-900";
 const selectCls =
-  "rounded px-2 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer";
+  "rounded px-2 py-1 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer max-w-full";
 
-export default function TaskBoard() {
+/** Category options for a select: the live list, plus the current value if it is no longer in the list. */
+function categoryOptions(categories: string[], current: string) {
+  return current && !categories.includes(current) ? [...categories, current] : categories;
+}
+
+export default function TaskBoard({ categories }: { categories: string[] }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -76,9 +80,11 @@ export default function TaskBoard() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<Status | "All">("All");
-  const [categoryFilter, setCategoryFilter] = useState<Category | "All">("All");
+  const [categoryFilter, setCategoryFilter] = useState<string>("All");
   const [hideDone, setHideDone] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>("priority");
+
+  const draftCategory = draft.category || categories[0] || "";
 
   useEffect(() => {
     let cancelled = false;
@@ -99,11 +105,24 @@ export default function TaskBoard() {
     };
   }, []);
 
+  // Reload tasks when categories change (a rename rewrites task categories server-side).
+  const categoriesKey = categories.join("\u0000");
+  useEffect(() => {
+    if (loading) return;
+    api<Task[]>("/api/tasks")
+      .then(setTasks)
+      .catch((e: Error) => setError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [categoriesKey]);
+
   const addTask = async () => {
     if (!draft.details.trim() && !draft.jiraKey.trim()) return;
     setAdding(true);
     try {
-      const created = await api<Task>("/api/tasks", { method: "POST", body: JSON.stringify(draft) });
+      const created = await api<Task>("/api/tasks", {
+        method: "POST",
+        body: JSON.stringify({ ...draft, category: draftCategory }),
+      });
       setTasks((t) => [created, ...t]);
       setDraft(EMPTY_DRAFT);
     } catch (e) {
@@ -143,7 +162,7 @@ export default function TaskBoard() {
       if (hideDone && t.status === "Done" && statusFilter !== "Done") return false;
       if (statusFilter !== "All" && t.status !== statusFilter) return false;
       if (categoryFilter !== "All" && t.category !== categoryFilter) return false;
-      if (q && !`${t.jiraKey} ${t.details} ${t.prNumber}`.toLowerCase().includes(q)) return false;
+      if (q && !`${t.jiraKey} ${t.details} ${t.prNumber} ${t.comments}`.toLowerCase().includes(q)) return false;
       return true;
     });
     return list.sort((a, b) => {
@@ -174,9 +193,7 @@ export default function TaskBoard() {
               key={s}
               onClick={() => setStatusFilter(active ? "All" : s)}
               className={`group relative overflow-hidden rounded-xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-zinc-900 ${
-                active
-                  ? "border-blue-500 ring-2 ring-blue-500/30"
-                  : "border-zinc-200 dark:border-zinc-800"
+                active ? "border-blue-500 ring-2 ring-blue-500/30" : "border-zinc-200 dark:border-zinc-800"
               }`}
             >
               <span className={`absolute inset-y-0 left-0 w-1 ${STATUS_ACCENT[s]}`} />
@@ -192,16 +209,16 @@ export default function TaskBoard() {
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search ticket, details, PR…"
+          placeholder="Search ticket, details, PR, comments…"
           className="w-72 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:bg-zinc-900"
         />
         <select
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value as Category | "All")}
+          onChange={(e) => setCategoryFilter(e.target.value)}
           className="rounded-lg border border-zinc-300 bg-zinc-50 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-950"
         >
           <option value="All">All categories</option>
-          {CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
@@ -224,7 +241,7 @@ export default function TaskBoard() {
       </div>
 
       {error && (
-        <div className="flex items-center justify-between rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+        <div className="flex items-center justify-between rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
           <span>{error}</span>
           <button onClick={() => setError(null)} className="font-medium">
             Dismiss
@@ -234,10 +251,10 @@ export default function TaskBoard() {
 
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <table className="w-full min-w-[1100px] table-fixed text-left text-sm">
+        <table className="w-full min-w-[1280px] table-fixed text-left text-sm">
           <thead className="sticky top-0 z-10 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:bg-zinc-950">
             <tr>
-              <th className="w-32 px-4 py-3">Jira</th>
+              <th className="w-32 px-4 py-3">Jira Number</th>
               <th className="px-4 py-3">Task details</th>
               <th className="w-32 px-4 py-3">Priority</th>
               <th className="w-36 px-4 py-3">Category</th>
@@ -245,6 +262,7 @@ export default function TaskBoard() {
               <th className="w-36 px-4 py-3">Status</th>
               <th className="w-20 px-4 py-3 text-center">Merged</th>
               <th className="w-28 px-4 py-3">Updated</th>
+              <th className="w-72 px-4 py-3">Comments</th>
               <th className="w-12 px-4 py-3"></th>
             </tr>
           </thead>
@@ -283,10 +301,11 @@ export default function TaskBoard() {
               <td className="px-4 py-2">
                 <select
                   className={`${selectCls} bg-zinc-100 dark:bg-zinc-800`}
-                  value={draft.category}
-                  onChange={(e) => setDraft({ ...draft, category: e.target.value as Category })}
+                  value={draftCategory}
+                  onChange={(e) => setDraft({ ...draft, category: e.target.value })}
                 >
-                  {CATEGORIES.map((c) => (
+                  {categories.length === 0 && <option value="">No categories</option>}
+                  {categories.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
                 </select>
@@ -318,34 +337,44 @@ export default function TaskBoard() {
                   onChange={(e) => setDraft({ ...draft, mergedToMaster: e.target.checked })}
                 />
               </td>
-              <td className="px-4 py-2" colSpan={2}>
+              <td className="px-4 py-2 text-xs text-zinc-400">—</td>
+              <td className="px-2 py-2">
+                <input
+                  className={inputCls}
+                  placeholder="Add a note…"
+                  value={draft.comments}
+                  onChange={(e) => setDraft({ ...draft, comments: e.target.value })}
+                  onKeyDown={(e) => e.key === "Enter" && addTask()}
+                />
+              </td>
+              <td className="px-3 py-2 text-center">
                 <button
                   onClick={addTask}
                   disabled={adding || (!draft.details.trim() && !draft.jiraKey.trim())}
-                  className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-40"
+                  className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-40"
                 >
-                  {adding ? "Adding…" : "Add"}
+                  {adding ? "…" : "Add"}
                 </button>
               </td>
             </tr>
 
             {loading && (
               <tr>
-                <td colSpan={9} className="px-4 py-16 text-center text-zinc-500">
+                <td colSpan={10} className="px-4 py-16 text-center text-zinc-500">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && visible.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-4 py-16 text-center text-zinc-500">
+                <td colSpan={10} className="px-4 py-16 text-center text-zinc-500">
                   {tasks.length === 0 ? "No tasks yet. Add one above." : "Nothing matches the current filters."}
                 </td>
               </tr>
             )}
 
             {visible.map((t) => (
-              <TaskRow key={t._id} task={t} onUpdate={updateTask} onDelete={deleteTask} />
+              <TaskRow key={t._id} task={t} categories={categories} onUpdate={updateTask} onDelete={deleteTask} />
             ))}
           </tbody>
         </table>
@@ -356,10 +385,12 @@ export default function TaskBoard() {
 
 function TaskRow({
   task,
+  categories,
   onUpdate,
   onDelete,
 }: {
   task: Task;
+  categories: string[];
   onUpdate: (id: string, patch: Partial<TaskInput>) => void;
   onDelete: (id: string) => void;
 }) {
@@ -392,9 +423,9 @@ function TaskRow({
         <select
           className={`${selectCls} bg-zinc-100 dark:bg-zinc-800`}
           value={task.category}
-          onChange={(e) => onUpdate(task._id, { category: e.target.value as Category })}
+          onChange={(e) => onUpdate(task._id, { category: e.target.value })}
         >
-          {CATEGORIES.map((c) => (
+          {categoryOptions(categories, task.category).map((c) => (
             <option key={c}>{c}</option>
           ))}
         </select>
@@ -428,6 +459,13 @@ function TaskRow({
       <td className="px-4 py-2 text-xs text-zinc-500" title={new Date(task.updatedAt).toLocaleString()}>
         {relativeTime(task.updatedAt)}
       </td>
+      <td className="px-2 py-2">
+        <TextCell
+          value={task.comments ?? ""}
+          placeholder="Add a note…"
+          onSave={(v) => onUpdate(task._id, { comments: v })}
+        />
+      </td>
       <td className="px-3 py-2 text-center">
         <button
           onClick={() => onDelete(task._id)}
@@ -446,11 +484,13 @@ function TextCell({
   onSave,
   mono,
   href,
+  placeholder = "—",
 }: {
   value: string;
   onSave: (v: string) => void;
   mono?: boolean;
   href?: string;
+  placeholder?: string;
 }) {
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(value);
@@ -502,7 +542,7 @@ function TextCell({
           {value}
         </a>
       ) : (
-        value || "—"
+        value || placeholder
       )}
     </div>
   );

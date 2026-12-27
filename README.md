@@ -2,7 +2,7 @@
 
 Personal daily task tracker for development work. One table, one user, backed by MongoDB Atlas.
 
-Columns: Jira ticket, task details, priority, category, PR number, status, merged to master.
+Columns: Jira number, task details, priority, category, PR number, status, merged to master, comments.
 
 ## Stack
 
@@ -39,6 +39,7 @@ Columns: Jira ticket, task details, priority, category, PR number, status, merge
 - Priority, category and status are dropdowns; merged is a checkbox. Every change saves immediately.
 - Filter by clicking a status chip, choosing a category, or searching. "Hide done" is on by default.
 - The × at the end of a row deletes the task after a confirmation.
+- "+ Categories" in the header opens a popup to add, rename or delete categories. Renaming updates every task that uses it. A category in use cannot be deleted.
 
 ## Project layout
 
@@ -51,14 +52,19 @@ src/
   app/page.tsx             the board page
   app/api/tasks/           GET list, POST create
   app/api/tasks/[id]/      PATCH update, DELETE remove
+  app/api/categories/      GET list (seeds defaults once), POST create
+  app/api/categories/[id]/ PATCH rename (updates tasks), DELETE if unused
+  components/Board.tsx     app bar + categories popup + table
+  components/CategoriesModal.tsx
   components/TaskBoard.tsx table UI with inline editing
-  lib/constants.ts         priority / category / status values
+  lib/constants.ts         priority / status values, default categories
   lib/mongodb.ts           cached Mongoose connection
   lib/validate.ts          whitelists incoming task fields
-  models/Task.ts           Mongoose schema
+  models/Task.ts           task schema
+  models/Category.ts       category schema
 ```
 
-To change the allowed priorities, categories or statuses, edit `src/lib/constants.ts`. The schema and UI both read from it.
+Categories are managed in the app. To change priorities or statuses, edit `src/lib/constants.ts`; the schema and UI both read from it.
 
 ## Deployment
 
