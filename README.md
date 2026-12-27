@@ -56,3 +56,15 @@ src/
 ```
 
 To change the allowed priorities, categories or statuses, edit `src/lib/constants.ts`. The schema and UI both read from it.
+
+## Deployment
+
+Hosted on Vercel at https://taskboard-taupe-two.vercel.app (project `taskboard`).
+
+- `MONGODB_URI`, `AUTH_USER` and `AUTH_PASSWORD` are set as Production environment variables in Vercel.
+- Atlas must allow connections from anywhere (`0.0.0.0/0` under Network Access), because Vercel uses changing IPs.
+- To redeploy after changes:
+
+  ```bash
+  npx vercel deploy --prod
+  ```
