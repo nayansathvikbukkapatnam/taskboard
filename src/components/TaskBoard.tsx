@@ -261,8 +261,7 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
               <th className="w-[6%] px-3 py-3">PR #</th>
               <th className="w-[10%] px-3 py-3">Status</th>
               <th className="w-16 px-2 py-3 text-center">Merged</th>
-              <th className="w-20 px-3 py-3">Updated</th>
-              <th className="w-[18%] px-3 py-3">Comments</th>
+              <th className="w-[22%] px-3 py-3">Comments</th>
               <th className="w-14 px-2 py-3"></th>
             </tr>
           </thead>
@@ -337,7 +336,6 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
                   onChange={(e) => setDraft({ ...draft, mergedToMaster: e.target.checked })}
                 />
               </td>
-              <td className="px-3 py-2 text-xs text-zinc-400">—</td>
               <td className="px-2 py-2">
                 <input
                   className={inputCls}
@@ -360,14 +358,14 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
 
             {loading && (
               <tr>
-                <td colSpan={10} className="px-3 py-16 text-center text-zinc-500">
+                <td colSpan={9} className="px-3 py-16 text-center text-zinc-500">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && visible.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-3 py-16 text-center text-zinc-500">
+                <td colSpan={9} className="px-3 py-16 text-center text-zinc-500">
                   {tasks.length === 0 ? "No tasks yet. Add one above." : "Nothing matches the current filters."}
                 </td>
               </tr>
@@ -456,9 +454,6 @@ function TaskRow({
           onChange={(e) => onUpdate(task._id, { mergedToMaster: e.target.checked })}
         />
       </td>
-      <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-500" title={new Date(task.updatedAt).toLocaleString()}>
-        {relativeTime(task.updatedAt)}
-      </td>
       <td className="px-2 py-2">
         <TextCell
           value={task.comments ?? ""}
@@ -546,16 +541,4 @@ function TextCell({
       )}
     </div>
   );
-}
-
-function relativeTime(iso: string) {
-  const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  const d = Math.floor(h / 24);
-  if (d < 30) return `${d}d ago`;
-  return new Date(iso).toLocaleDateString();
 }
