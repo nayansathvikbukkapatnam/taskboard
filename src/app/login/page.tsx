@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import LoginForm from "./LoginForm";
 
-export const metadata = { title: "Sign in · Nayans Taskboard" };
+export const metadata = { title: "Sign in · Nayan's Taskboard" };
 
 export default function LoginPage() {
   return (
@@ -21,7 +21,7 @@ export default function LoginPage() {
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight">Nayans Taskboard</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">Nayan&apos;s Taskboard</h1>
           <p className="mt-2 text-sm text-white/60">Your daily dev tracker. Sign in to continue.</p>
         </div>
         <Suspense>

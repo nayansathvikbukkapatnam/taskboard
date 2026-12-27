@@ -1,4 +1,4 @@
-# Nayans Taskboard
+# Nayan's Taskboard
 
 Personal daily task tracker for development work. One table, one user, backed by MongoDB Atlas.
 
