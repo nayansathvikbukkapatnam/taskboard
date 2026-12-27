@@ -2,7 +2,7 @@
 
 Personal daily task tracker for development work. One table, one user, backed by MongoDB Atlas.
 
-Columns: Jira number, task details, priority, category, PR number, status, merged to master, comments.
+Columns: Jira number, task details, priority, category, pull requests (one or more, each tied to a repo), status, merged to master, comments.
 
 ## Stack
 
@@ -22,7 +22,7 @@ Columns: Jira number, task details, priority, category, PR number, status, merge
 
    - `MONGODB_URI` – Atlas connection string (Database → Connect → Drivers). Include a database name in the path, e.g. `/taskboard`.
    - `AUTH_USER` / `AUTH_PASSWORD` – the login for the sign-in page.
-   - Optional `NEXT_PUBLIC_JIRA_BASE_URL` and `NEXT_PUBLIC_PR_BASE_URL` to make ticket and PR cells clickable.
+   - Optional `NEXT_PUBLIC_JIRA_BASE_URL` and `NEXT_PUBLIC_PR_URL_TEMPLATE` (with `{repo}` and `{number}`) to make ticket and PR chips clickable.
 
 3. Run it:
 
@@ -39,7 +39,8 @@ Columns: Jira number, task details, priority, category, PR number, status, merge
 - Priority, category and status are dropdowns; merged is a checkbox. Every change saves immediately.
 - Filter by clicking a status chip, choosing a category, or searching. "Hide done" is on by default.
 - The × at the end of a row deletes the task after a confirmation.
-- "+ Categories" in the header opens a popup to add, rename or delete categories. Renaming updates every task that uses it. A category in use cannot be deleted.
+- PRs: click "+ PR" in a row, type a few letters of the repo, Enter, type the number, Enter. Each PR shows as a chip with an × to remove it. Repos you use most appear first.
+- "+ Categories" and "+ Repos" in the header open a popup to add, rename or delete entries. Renaming updates every task that uses it. An entry in use cannot be deleted.
 
 ## Project layout
 
@@ -52,19 +53,22 @@ src/
   app/page.tsx             the board page
   app/api/tasks/           GET list, POST create
   app/api/tasks/[id]/      PATCH update, DELETE remove
-  app/api/categories/      GET list (seeds defaults once), POST create
-  app/api/categories/[id]/ PATCH rename (updates tasks), DELETE if unused
-  components/Board.tsx     app bar + categories popup + table
-  components/CategoriesModal.tsx
+  app/api/categories/      } GET list (seeds defaults once), POST create
+  app/api/repos/           } [id]: PATCH rename (updates tasks), DELETE if unused
+  lib/managedList.ts       shared CRUD behind both lists
+  components/Board.tsx     app bar + manage popup + table
+  components/ManageModal.tsx tabbed Categories / Repositories editor
+  components/PrCell.tsx    PR chips and the repo picker
   components/TaskBoard.tsx table UI with inline editing
-  lib/constants.ts         priority / status values, default categories
+  lib/constants.ts         priority / status values, default categories and repos
   lib/mongodb.ts           cached Mongoose connection
   lib/validate.ts          whitelists incoming task fields
   models/Task.ts           task schema
   models/Category.ts       category schema
+  models/Repo.ts           repo schema
 ```
 
-Categories are managed in the app. To change priorities or statuses, edit `src/lib/constants.ts`; the schema and UI both read from it.
+Categories and repos are managed in the app. To change priorities or statuses, edit `src/lib/constants.ts`; the schema and UI both read from it.
 
 ## Deployment
 

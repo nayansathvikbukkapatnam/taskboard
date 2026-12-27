@@ -9,9 +9,9 @@ import {
   type Task,
   type TaskInput,
 } from "@/lib/constants";
+import PrCell from "./PrCell";
 
 const JIRA_BASE = process.env.NEXT_PUBLIC_JIRA_BASE_URL;
-const PR_BASE = process.env.NEXT_PUBLIC_PR_BASE_URL;
 
 const PRIORITY_RANK: Record<Priority, number> = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
@@ -43,7 +43,7 @@ const EMPTY_DRAFT: TaskInput = {
   details: "",
   priority: "Medium",
   category: "",
-  prNumber: "",
+  prs: [],
   status: "To Do",
   mergedToMaster: false,
   comments: "",
@@ -71,7 +71,7 @@ function categoryOptions(categories: string[], current: string) {
   return current && !categories.includes(current) ? [...categories, current] : categories;
 }
 
-export default function TaskBoard({ categories }: { categories: string[] }) {
+export default function TaskBoard({ categories, repos }: { categories: string[]; repos: string[] }) {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -162,7 +162,8 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
       if (hideDone && t.status === "Done" && statusFilter !== "Done") return false;
       if (statusFilter !== "All" && t.status !== statusFilter) return false;
       if (categoryFilter !== "All" && t.category !== categoryFilter) return false;
-      if (q && !`${t.jiraKey} ${t.details} ${t.prNumber} ${t.comments}`.toLowerCase().includes(q)) return false;
+      const prText = (t.prs ?? []).map((p) => `${p.repo} #${p.number} ${p.number}`).join(" ");
+      if (q && !`${t.jiraKey} ${t.details} ${prText} ${t.comments}`.toLowerCase().includes(q)) return false;
       return true;
     });
     return list.sort((a, b) => {
@@ -181,6 +182,16 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
     for (const t of tasks) c[t.status] = (c[t.status] ?? 0) + 1;
     return c;
   }, [tasks]);
+
+  // Repos ordered by how often they appear on tasks, so the usual ones come first in the picker.
+  const reposByUsage = useMemo(() => {
+    const use: Record<string, number> = {};
+    for (const t of tasks) for (const pr of t.prs ?? []) use[pr.repo] = (use[pr.repo] ?? 0) + 1;
+    return repos
+      .map((r, i) => ({ r, i, n: use[r] ?? 0 }))
+      .sort((a, b) => b.n - a.n || a.i - b.i)
+      .map((x) => x.r);
+  }, [repos, tasks]);
 
   return (
     <div className="space-y-4">
@@ -258,10 +269,10 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
               <th className="px-3 py-3">Task details</th>
               <th className="w-[9%] px-3 py-3">Priority</th>
               <th className="w-[12%] px-3 py-3">Category</th>
-              <th className="w-[6%] px-3 py-3">PR #</th>
+              <th className="w-[16%] px-3 py-3">Pull requests</th>
               <th className="w-[10%] px-3 py-3">Status</th>
               <th className="w-16 px-2 py-3 text-center">Merged</th>
-              <th className="w-[22%] px-3 py-3">Comments</th>
+              <th className="w-[15%] px-3 py-3">Comments</th>
               <th className="w-14 px-2 py-3"></th>
             </tr>
           </thead>
@@ -309,14 +320,8 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
                   ))}
                 </select>
               </td>
-              <td className="px-2 py-2">
-                <input
-                  className={inputCls}
-                  placeholder="#"
-                  value={draft.prNumber}
-                  onChange={(e) => setDraft({ ...draft, prNumber: e.target.value })}
-                  onKeyDown={(e) => e.key === "Enter" && addTask()}
-                />
+              <td className="px-3 py-2">
+                <PrCell prs={draft.prs} repos={reposByUsage} onChange={(prs) => setDraft({ ...draft, prs })} />
               </td>
               <td className="px-3 py-2">
                 <select
@@ -372,7 +377,14 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
             )}
 
             {visible.map((t) => (
-              <TaskRow key={t._id} task={t} categories={categories} onUpdate={updateTask} onDelete={deleteTask} />
+              <TaskRow
+                key={t._id}
+                task={t}
+                categories={categories}
+                repos={reposByUsage}
+                onUpdate={updateTask}
+                onDelete={deleteTask}
+              />
             ))}
           </tbody>
         </table>
@@ -384,11 +396,13 @@ export default function TaskBoard({ categories }: { categories: string[] }) {
 function TaskRow({
   task,
   categories,
+  repos,
   onUpdate,
   onDelete,
 }: {
   task: Task;
   categories: string[];
+  repos: string[];
   onUpdate: (id: string, patch: Partial<TaskInput>) => void;
   onDelete: (id: string) => void;
 }) {
@@ -428,13 +442,8 @@ function TaskRow({
           ))}
         </select>
       </td>
-      <td className="px-2 py-2">
-        <TextCell
-          value={task.prNumber}
-          mono
-          href={PR_BASE && task.prNumber ? `${PR_BASE}${task.prNumber.replace(/^#/, "")}` : undefined}
-          onSave={(v) => onUpdate(task._id, { prNumber: v })}
-        />
+      <td className="px-3 py-2">
+        <PrCell prs={task.prs ?? []} repos={repos} onChange={(prs) => onUpdate(task._id, { prs })} />
       </td>
       <td className="px-3 py-2">
         <select

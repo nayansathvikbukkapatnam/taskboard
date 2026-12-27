@@ -1,6 +1,7 @@
-import { PRIORITIES, STATUSES, type TaskInput } from "./constants";
+import { PRIORITIES, STATUSES, type PullRequest, type TaskInput } from "./constants";
 
-const STRING_FIELDS = ["jiraKey", "details", "prNumber", "category", "comments"] as const;
+const STRING_FIELDS = ["jiraKey", "details", "category", "comments"] as const;
+const MAX_PRS = 20;
 
 /** Keep only known fields, with light type checks. Unknown keys are dropped. */
 export function pickTaskFields(body: unknown): Partial<TaskInput> {
@@ -18,16 +19,37 @@ export function pickTaskFields(body: unknown): Partial<TaskInput> {
     out.status = src.status as TaskInput["status"];
   }
   if (typeof src.mergedToMaster === "boolean") out.mergedToMaster = src.mergedToMaster;
+  if (Array.isArray(src.prs)) out.prs = pickPrs(src.prs);
 
   return out;
 }
 
-/** Normalises a category name from a request body; null if unusable. */
-export function pickCategoryName(body: unknown): string | null {
+/** Normalises a list of {repo, number}; drops malformed entries and duplicates. */
+export function pickPrs(list: unknown[]): PullRequest[] {
+  const out: PullRequest[] = [];
+  const seen = new Set<string>();
+  for (const item of list) {
+    if (!item || typeof item !== "object") continue;
+    const { repo, number } = item as Record<string, unknown>;
+    if (typeof repo !== "string" || typeof number !== "string") continue;
+    const r = repo.trim();
+    const n = number.trim().replace(/^#/, "");
+    if (!r || !n || n.length > 20 || r.length > 80) continue;
+    const key = `${r}#${n}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ repo: r, number: n });
+    if (out.length >= MAX_PRS) break;
+  }
+  return out;
+}
+
+/** Normalises a name from a request body for a managed list; null if unusable. */
+export function pickName(body: unknown, maxLen = 80): string | null {
   if (!body || typeof body !== "object") return null;
   const name = (body as Record<string, unknown>).name;
   if (typeof name !== "string") return null;
   const trimmed = name.trim().replace(/\s+/g, " ");
-  if (!trimmed || trimmed.length > 40) return null;
+  if (!trimmed || trimmed.length > maxLen) return null;
   return trimmed;
 }

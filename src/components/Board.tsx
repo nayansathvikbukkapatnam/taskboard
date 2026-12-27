@@ -1,43 +1,55 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import type { Category } from "@/lib/constants";
+import type { NamedItem } from "@/lib/constants";
 import TaskBoard from "./TaskBoard";
-import CategoriesModal from "./CategoriesModal";
+import ManageModal from "./ManageModal";
 import ThemeToggle from "./ThemeToggle";
 import LogoutButton from "./LogoutButton";
 
-async function fetchCategories(): Promise<Category[]> {
-  const res = await fetch("/api/categories");
+async function fetchList(path: string): Promise<NamedItem[]> {
+  const res = await fetch(path);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Could not load categories");
-  return data as Category[];
+  if (!res.ok) throw new Error(data.error || `Could not load ${path}`);
+  return data as NamedItem[];
 }
 
-export default function Board() {
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [catsOpen, setCatsOpen] = useState(false);
-  const [catsError, setCatsError] = useState<string | null>(null);
+const headerBtn =
+  "rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/15 hover:text-white";
 
-  const loadCategories = useCallback(async () => {
-    setCategories(await fetchCategories());
+export default function Board() {
+  const [categories, setCategories] = useState<NamedItem[]>([]);
+  const [repos, setRepos] = useState<NamedItem[]>([]);
+  const [manageOpen, setManageOpen] = useState(false);
+  const [manageTab, setManageTab] = useState<"categories" | "repos">("categories");
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const reload = useCallback(async (key: string) => {
+    if (key === "categories") setCategories(await fetchList("/api/categories"));
+    else setRepos(await fetchList("/api/repos"));
   }, []);
 
   useEffect(() => {
     let cancelled = false;
-    fetchCategories()
-      .then((data) => {
-        if (!cancelled) setCategories(data);
+    Promise.all([fetchList("/api/categories"), fetchList("/api/repos")])
+      .then(([cats, rs]) => {
+        if (cancelled) return;
+        setCategories(cats);
+        setRepos(rs);
       })
       .catch((e: Error) => {
-        if (!cancelled) setCatsError(e.message);
+        if (!cancelled) setLoadError(e.message);
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const closeCats = useCallback(() => setCatsOpen(false), []);
+  const openManage = (tab: "categories" | "repos") => {
+    setManageTab(tab);
+    setManageOpen(true);
+  };
+  const closeManage = useCallback(() => setManageOpen(false), []);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -56,11 +68,11 @@ export default function Board() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCatsOpen(true)}
-              className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/15 hover:text-white"
-            >
+            <button onClick={() => openManage("categories")} className={headerBtn}>
               + Categories
+            </button>
+            <button onClick={() => openManage("repos")} className={headerBtn}>
+              + Repos
             </button>
             <ThemeToggle />
             <LogoutButton />
@@ -69,15 +81,39 @@ export default function Board() {
       </header>
 
       <main className="flex-1 px-6 py-6">
-        {catsError && (
+        {loadError && (
           <p className="mb-4 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
-            {catsError}
+            {loadError}
           </p>
         )}
-        <TaskBoard categories={categories.map((c) => c.name)} />
+        <TaskBoard categories={categories.map((c) => c.name)} repos={repos.map((r) => r.name)} />
       </main>
 
-      <CategoriesModal open={catsOpen} categories={categories} onClose={closeCats} onChanged={loadCategories} />
+      <ManageModal
+        open={manageOpen}
+        activeKey={manageTab}
+        onTabChange={(k) => setManageTab(k as "categories" | "repos")}
+        onClose={closeManage}
+        onChanged={reload}
+        tabs={[
+          {
+            key: "categories",
+            label: "Categories",
+            items: categories,
+            basePath: "/api/categories",
+            note: "Renaming a category updates every task that uses it. A category in use cannot be deleted.",
+            placeholder: "New category name",
+          },
+          {
+            key: "repos",
+            label: "Repositories",
+            items: repos,
+            basePath: "/api/repos",
+            note: "Renaming a repo updates every PR that references it. A repo with PRs cannot be deleted.",
+            placeholder: "New repository name",
+          },
+        ]}
+      />
     </div>
   );
 }

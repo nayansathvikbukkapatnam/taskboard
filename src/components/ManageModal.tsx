@@ -1,13 +1,24 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import type { Category } from "@/lib/constants";
+import type { NamedItem } from "@/lib/constants";
+
+export interface ManageTab {
+  key: string;
+  label: string;
+  items: NamedItem[];
+  basePath: string; // e.g. /api/categories
+  note: string;
+  placeholder: string;
+}
 
 interface Props {
   open: boolean;
-  categories: Category[];
+  tabs: ManageTab[];
+  activeKey: string;
+  onTabChange: (key: string) => void;
   onClose: () => void;
-  onChanged: () => Promise<void>;
+  onChanged: (key: string) => Promise<void>;
 }
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
@@ -20,7 +31,8 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   return data as T;
 }
 
-export default function CategoriesModal({ open, categories, onClose, onChanged }: Props) {
+export default function ManageModal({ open, tabs, activeKey, onTabChange, onClose, onChanged }: Props) {
+  const tab = tabs.find((t) => t.key === activeKey) ?? tabs[0];
   const [newName, setNewName] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
@@ -35,14 +47,22 @@ export default function CategoriesModal({ open, categories, onClose, onChanged }
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || !tab) return null;
+
+  const switchTab = (key: string) => {
+    setEditingId(null);
+    setConfirmId(null);
+    setError(null);
+    setNewName("");
+    onTabChange(key);
+  };
 
   const run = async (fn: () => Promise<unknown>) => {
     setBusy(true);
     setError(null);
     try {
       await fn();
-      await onChanged();
+      await onChanged(tab.key);
       return true;
     } catch (e) {
       setError((e as Error).message);
@@ -55,32 +75,32 @@ export default function CategoriesModal({ open, categories, onClose, onChanged }
   const add = async (e: FormEvent) => {
     e.preventDefault();
     if (!newName.trim()) return;
-    const ok = await run(() => api("/api/categories", { method: "POST", body: JSON.stringify({ name: newName }) }));
+    const ok = await run(() => api(tab.basePath, { method: "POST", body: JSON.stringify({ name: newName }) }));
     if (ok) setNewName("");
   };
 
-  const startEdit = (c: Category) => {
-    setEditingId(c._id);
-    setEditName(c.name);
+  const startEdit = (item: NamedItem) => {
+    setEditingId(item._id);
+    setEditName(item.name);
     setConfirmId(null);
     setError(null);
   };
 
   const saveEdit = async () => {
     if (!editingId) return;
-    const target = categories.find((c) => c._id === editingId);
+    const target = tab.items.find((c) => c._id === editingId);
     if (!target || target.name === editName.trim()) {
       setEditingId(null);
       return;
     }
     const ok = await run(() =>
-      api(`/api/categories/${editingId}`, { method: "PATCH", body: JSON.stringify({ name: editName }) })
+      api(`${tab.basePath}/${editingId}`, { method: "PATCH", body: JSON.stringify({ name: editName }) })
     );
     if (ok) setEditingId(null);
   };
 
   const remove = async (id: string) => {
-    const ok = await run(() => api(`/api/categories/${id}`, { method: "DELETE" }));
+    const ok = await run(() => api(`${tab.basePath}/${id}`, { method: "DELETE" }));
     if (ok) setConfirmId(null);
   };
 
@@ -90,32 +110,46 @@ export default function CategoriesModal({ open, categories, onClose, onChanged }
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="categories-title"
+      aria-labelledby="manage-title"
     >
       <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-2xl dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4 dark:border-zinc-800">
-          <div>
-            <h2 id="categories-title" className="text-lg font-semibold">
-              Categories
-            </h2>
-            <p className="text-xs text-zinc-500">
-              {categories.length} {categories.length === 1 ? "category" : "categories"}. Renaming one updates every task that uses it.
-            </p>
+        <div className="flex items-center justify-between border-b border-zinc-200 px-6 pt-4 dark:border-zinc-800">
+          <div className="flex gap-1">
+            {tabs.map((t) => (
+              <button
+                key={t.key}
+                onClick={() => switchTab(t.key)}
+                className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium transition ${
+                  t.key === tab.key
+                    ? "border-blue-600 text-blue-600 dark:text-blue-400"
+                    : "border-transparent text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+                }`}
+              >
+                {t.label}
+                <span className="ml-1.5 rounded-full bg-zinc-100 px-1.5 text-xs text-zinc-500 dark:bg-zinc-800">
+                  {t.items.length}
+                </span>
+              </button>
+            ))}
           </div>
           <button
             onClick={onClose}
             aria-label="Close"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+            className="mb-2 flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
           >
             ×
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">
-          {categories.length === 0 && <p className="py-8 text-center text-sm text-zinc-500">No categories yet.</p>}
+        <p id="manage-title" className="px-6 pt-3 text-xs text-zinc-500">
+          {tab.note}
+        </p>
+
+        <div className="flex-1 overflow-y-auto px-6 py-3">
+          {tab.items.length === 0 && <p className="py-8 text-center text-sm text-zinc-500">Nothing here yet.</p>}
           <ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-            {categories.map((c) => (
-              <li key={c._id} className="flex items-center gap-3 py-2.5">
+            {tab.items.map((c) => (
+              <li key={c._id} className="flex items-center gap-3 py-2">
                 {editingId === c._id ? (
                   <input
                     autoFocus
@@ -125,7 +159,7 @@ export default function CategoriesModal({ open, categories, onClose, onChanged }
                       if (e.key === "Enter") saveEdit();
                       if (e.key === "Escape") setEditingId(null);
                     }}
-                    maxLength={40}
+                    maxLength={80}
                     className="flex-1 rounded-lg border border-blue-500 bg-white px-3 py-1.5 text-sm outline-none ring-2 ring-blue-500/20 dark:bg-zinc-950"
                   />
                 ) : (
@@ -134,28 +168,18 @@ export default function CategoriesModal({ open, categories, onClose, onChanged }
 
                 {editingId === c._id ? (
                   <>
-                    <button onClick={saveEdit} disabled={busy} className="btn-primary">
-                      Save
-                    </button>
-                    <button onClick={() => setEditingId(null)} className="btn-ghost">
-                      Cancel
-                    </button>
+                    <button onClick={saveEdit} disabled={busy} className="btn-primary">Save</button>
+                    <button onClick={() => setEditingId(null)} className="btn-ghost">Cancel</button>
                   </>
                 ) : confirmId === c._id ? (
                   <>
                     <span className="text-xs text-zinc-500">Delete?</span>
-                    <button onClick={() => remove(c._id)} disabled={busy} className="btn-danger">
-                      Yes, delete
-                    </button>
-                    <button onClick={() => setConfirmId(null)} className="btn-ghost">
-                      No
-                    </button>
+                    <button onClick={() => remove(c._id)} disabled={busy} className="btn-danger">Yes, delete</button>
+                    <button onClick={() => setConfirmId(null)} className="btn-ghost">No</button>
                   </>
                 ) : (
                   <>
-                    <button onClick={() => startEdit(c)} className="btn-ghost">
-                      Edit
-                    </button>
+                    <button onClick={() => startEdit(c)} className="btn-ghost">Edit</button>
                     <button
                       onClick={() => {
                         setConfirmId(c._id);
@@ -182,13 +206,11 @@ export default function CategoriesModal({ open, categories, onClose, onChanged }
             <input
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="New category name"
-              maxLength={40}
+              placeholder={tab.placeholder}
+              maxLength={80}
               className="flex-1 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:bg-zinc-900"
             />
-            <button type="submit" disabled={busy || !newName.trim()} className="btn-primary">
-              + Add
-            </button>
+            <button type="submit" disabled={busy || !newName.trim()} className="btn-primary">+ Add</button>
           </form>
         </div>
       </div>

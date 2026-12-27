@@ -1,13 +1,21 @@
 import mongoose, { Schema, type InferSchemaType } from "mongoose";
 import { PRIORITIES, STATUSES } from "@/lib/constants";
 
+const PullRequestSchema = new Schema(
+  {
+    repo: { type: String, required: true, trim: true },
+    number: { type: String, required: true, trim: true },
+  },
+  { _id: false }
+);
+
 const TaskSchema = new Schema(
   {
     jiraKey: { type: String, default: "", trim: true },
     details: { type: String, default: "", trim: true },
     priority: { type: String, enum: PRIORITIES, default: "Medium" },
     category: { type: String, default: "", trim: true },
-    prNumber: { type: String, default: "", trim: true },
+    prs: { type: [PullRequestSchema], default: [] },
     status: { type: String, enum: STATUSES, default: "To Do" },
     mergedToMaster: { type: Boolean, default: false },
     comments: { type: String, default: "", trim: true },
