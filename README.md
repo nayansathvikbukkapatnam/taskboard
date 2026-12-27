@@ -1,4 +1,4 @@
-# Taskboard
+# Nayans Taskboard
 
 Personal daily task tracker for development work. One table, one user, backed by MongoDB Atlas.
 
@@ -8,7 +8,7 @@ Columns: Jira ticket, task details, priority, category, PR number, status, merge
 
 - Next.js 16 (App Router, TypeScript, Tailwind)
 - MongoDB Atlas via Mongoose
-- HTTP basic auth (single user, from env vars)
+- Cookie session login (single user, credentials from env vars)
 
 ## Setup
 
@@ -21,7 +21,7 @@ Columns: Jira ticket, task details, priority, category, PR number, status, merge
 2. Copy `.env.example` to `.env.local` and fill in:
 
    - `MONGODB_URI` – Atlas connection string (Database → Connect → Drivers). Include a database name in the path, e.g. `/taskboard`.
-   - `AUTH_USER` / `AUTH_PASSWORD` – the login the browser will prompt for.
+   - `AUTH_USER` / `AUTH_PASSWORD` – the login for the sign-in page.
    - Optional `NEXT_PUBLIC_JIRA_BASE_URL` and `NEXT_PUBLIC_PR_BASE_URL` to make ticket and PR cells clickable.
 
 3. Run it:
@@ -30,7 +30,7 @@ Columns: Jira ticket, task details, priority, category, PR number, status, merge
    npm run dev
    ```
 
-   Open http://localhost:3000 and sign in with the credentials from `.env.local`.
+   Open http://localhost:3000, you will be redirected to the sign-in page. Use the credentials from `.env.local`. The session lasts 30 days or until you click Sign out.
 
 ## Usage
 
@@ -44,7 +44,10 @@ Columns: Jira ticket, task details, priority, category, PR number, status, merge
 
 ```
 src/
-  proxy.ts                 basic auth for every request
+  proxy.ts                 checks the session cookie, redirects to /login
+  app/login/               sign-in page
+  app/api/login/           POST sets the session cookie, DELETE clears it
+  lib/auth.ts              session token derived from the credentials
   app/page.tsx             the board page
   app/api/tasks/           GET list, POST create
   app/api/tasks/[id]/      PATCH update, DELETE remove

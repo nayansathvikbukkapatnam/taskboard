@@ -1,39 +1,30 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE, sessionToken } from "@/lib/auth";
 
-const USER = process.env.AUTH_USER;
-const PASSWORD = process.env.AUTH_PASSWORD;
+const PUBLIC_PATHS = ["/login", "/api/login"];
 
-function unauthorized(message = "Authentication required") {
-  return new NextResponse(message, {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Taskboard", charset="UTF-8"' },
-  });
-}
+export async function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (PUBLIC_PATHS.includes(pathname)) return NextResponse.next();
 
-export function proxy(request: NextRequest) {
-  if (!USER || !PASSWORD) {
+  const expected = await sessionToken();
+  if (!expected) {
     return new NextResponse(
-      "Taskboard is not configured: set AUTH_USER and AUTH_PASSWORD in .env.local",
+      "Taskboard is not configured: set AUTH_USER and AUTH_PASSWORD",
       { status: 500 }
     );
   }
 
-  const header = request.headers.get("authorization") ?? "";
-  const [scheme, encoded] = header.split(" ");
-  if (scheme !== "Basic" || !encoded) return unauthorized();
+  const cookie = request.cookies.get(SESSION_COOKIE)?.value;
+  if (cookie === expected) return NextResponse.next();
 
-  let decoded = "";
-  try {
-    decoded = atob(encoded);
-  } catch {
-    return unauthorized();
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
-  const sep = decoded.indexOf(":");
-  const user = decoded.slice(0, sep);
-  const pass = decoded.slice(sep + 1);
 
-  if (user !== USER || pass !== PASSWORD) return unauthorized("Invalid credentials");
-  return NextResponse.next();
+  const loginUrl = new URL("/login", request.url);
+  if (pathname !== "/") loginUrl.searchParams.set("next", pathname);
+  return NextResponse.redirect(loginUrl);
 }
 
 export const config = {

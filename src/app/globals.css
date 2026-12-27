@@ -8,3 +8,77 @@
 body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
+
+/* ---------- Login page ---------- */
+.login-bg {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(56, 189, 248, 0.18), transparent 60%),
+    linear-gradient(160deg, #060b1a 0%, #0b1230 45%, #120a2b 100%);
+}
+
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.55;
+  pointer-events: none;
+  animation: drift 18s ease-in-out infinite alternate;
+}
+.blob-a { width: 480px; height: 480px; left: -140px; top: -120px; background: #2563eb; }
+.blob-b { width: 420px; height: 420px; right: -120px; top: 20%; background: #7c3aed; animation-delay: -6s; }
+.blob-c { width: 380px; height: 380px; left: 30%; bottom: -200px; background: #06b6d4; animation-delay: -12s; }
+
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to   { transform: translate3d(40px, 30px, 0) scale(1.12); }
+}
+
+.grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+.brand-mark {
+  color: white;
+  background: linear-gradient(135deg, #38bdf8, #6366f1 60%, #a855f7);
+  box-shadow:
+    0 10px 30px -10px rgba(99, 102, 241, 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow:
+    0 30px 60px -20px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.cta-btn {
+  background: linear-gradient(135deg, #38bdf8, #6366f1);
+  box-shadow: 0 12px 24px -10px rgba(99, 102, 241, 0.9);
+}
+.cta-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+
+@keyframes shake {
+  10%, 90% { transform: translateX(-1px); }
+  20%, 80% { transform: translateX(2px); }
+  30%, 50%, 70% { transform: translateX(-4px); }
+  40%, 60% { transform: translateX(4px); }
+}
+.shake { animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .blob, .shake { animation: none; }
+}
