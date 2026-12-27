@@ -1,5 +1,6 @@
 import TaskBoard from "@/components/TaskBoard";
 import LogoutButton from "@/components/LogoutButton";
+import ThemeToggle from "@/components/ThemeToggle";
 
 export default function Home() {
   return (
@@ -18,7 +19,10 @@ export default function Home() {
               <p className="text-xs text-white/55">Daily dev tracker</p>
             </div>
           </div>
-          <LogoutButton />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <LogoutButton />
+          </div>
         </div>
       </header>
       <main className="flex-1 px-6 py-6">

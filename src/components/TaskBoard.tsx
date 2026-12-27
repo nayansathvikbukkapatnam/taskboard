@@ -234,18 +234,18 @@ export default function TaskBoard() {
 
       {/* Table */}
       <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <table className="w-full min-w-[960px] text-left text-sm">
+        <table className="w-full min-w-[1100px] table-fixed text-left text-sm">
           <thead className="sticky top-0 z-10 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:bg-zinc-950">
             <tr>
-              <th className="px-4 py-3 w-32">Jira</th>
+              <th className="w-32 px-4 py-3">Jira</th>
               <th className="px-4 py-3">Task details</th>
-              <th className="px-4 py-3 w-32">Priority</th>
-              <th className="px-4 py-3 w-36">Category</th>
-              <th className="px-4 py-3 w-28">PR #</th>
-              <th className="px-4 py-3 w-36">Status</th>
-              <th className="px-4 py-3 w-24 text-center">Merged</th>
-              <th className="px-4 py-3 w-28">Updated</th>
-              <th className="px-4 py-3 w-12"></th>
+              <th className="w-32 px-4 py-3">Priority</th>
+              <th className="w-36 px-4 py-3">Category</th>
+              <th className="w-24 px-4 py-3">PR #</th>
+              <th className="w-36 px-4 py-3">Status</th>
+              <th className="w-20 px-4 py-3 text-center">Merged</th>
+              <th className="w-28 px-4 py-3">Updated</th>
+              <th className="w-12 px-4 py-3"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
