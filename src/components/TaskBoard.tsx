@@ -112,7 +112,6 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
   const [hideDone, setHideDone] = useState(true);
   const [sortKey, setSortKey] = useState<SortKey>("priority");
 
-  const draftCategory = draft.category || categories[0] || "";
 
   useEffect(() => {
     let cancelled = false;
@@ -149,7 +148,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
     try {
       const created = await api<Task>("/api/tasks", {
         method: "POST",
-        body: JSON.stringify({ ...draft, category: draftCategory }),
+        body: JSON.stringify(draft),
       });
       setTasks((t) => [created, ...t]);
       setDraft(EMPTY_DRAFT);
@@ -357,11 +356,11 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
               </td>
               <td className="px-3 py-2">
                 <select
-                  className={`${selectCls} bg-zinc-100 dark:bg-zinc-800`}
-                  value={draftCategory}
+                  className={`${selectCls} ${draft.category ? "bg-zinc-100 dark:bg-zinc-800" : "bg-zinc-100 text-zinc-400 dark:bg-zinc-800"}`}
+                  value={draft.category}
                   onChange={(e) => setDraft({ ...draft, category: e.target.value })}
                 >
-                  {categories.length === 0 && <option value="">No categories</option>}
+                  <option value="">Select category</option>
                   {categories.map((c) => (
                     <option key={c}>{c}</option>
                   ))}
@@ -505,10 +504,11 @@ function TaskRow({
       </td>
       <td className="px-3 py-2">
         <select
-          className={`${selectCls} bg-zinc-100 dark:bg-zinc-800`}
+          className={`${selectCls} ${task.category ? "bg-zinc-100 dark:bg-zinc-800" : "bg-zinc-100 text-zinc-400 dark:bg-zinc-800"}`}
           value={task.category}
           onChange={(e) => onUpdate(task._id, { category: e.target.value })}
         >
+          <option value="">No category</option>
           {categoryOptions(categories, task.category).map((c) => (
             <option key={c}>{c}</option>
           ))}
