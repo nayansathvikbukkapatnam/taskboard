@@ -315,7 +315,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
               <th className="w-[12%] px-3 py-3">Category</th>
               <th className="w-[16%] px-3 py-3">Pull requests</th>
               <th className="w-[10%] px-3 py-3">Status</th>
-              <th className="w-16 px-2 py-3 text-center">Merged</th>
+              <th className="w-24 px-2 py-3 text-center leading-tight">Merged to Master</th>
               <th className="w-[15%] px-3 py-3">Comments</th>
               <th className="w-14 px-2 py-3"></th>
             </tr>
