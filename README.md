@@ -1,2 +1,58 @@
-# taskboard
-taskboard
+# Taskboard
+
+Personal daily task tracker for development work. One table, one user, backed by MongoDB Atlas.
+
+Columns: Jira ticket, task details, priority, category, PR number, status, merged to master.
+
+## Stack
+
+- Next.js 16 (App Router, TypeScript, Tailwind)
+- MongoDB Atlas via Mongoose
+- HTTP basic auth (single user, from env vars)
+
+## Setup
+
+1. Install dependencies:
+
+   ```bash
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env.local` and fill in:
+
+   - `MONGODB_URI` – Atlas connection string (Database → Connect → Drivers). Include a database name in the path, e.g. `/taskboard`.
+   - `AUTH_USER` / `AUTH_PASSWORD` – the login the browser will prompt for.
+   - Optional `NEXT_PUBLIC_JIRA_BASE_URL` and `NEXT_PUBLIC_PR_BASE_URL` to make ticket and PR cells clickable.
+
+3. Run it:
+
+   ```bash
+   npm run dev
+   ```
+
+   Open http://localhost:3000 and sign in with the credentials from `.env.local`.
+
+## Usage
+
+- Type in the blue row at the top and press Enter (or click Add) to create a task.
+- Click any text cell to edit it inline. Enter saves, Escape cancels.
+- Priority, category and status are dropdowns; merged is a checkbox. Every change saves immediately.
+- Filter by clicking a status chip, choosing a category, or searching. "Hide done" is on by default.
+- The × at the end of a row deletes the task after a confirmation.
+
+## Project layout
+
+```
+src/
+  proxy.ts                 basic auth for every request
+  app/page.tsx             the board page
+  app/api/tasks/           GET list, POST create
+  app/api/tasks/[id]/      PATCH update, DELETE remove
+  components/TaskBoard.tsx table UI with inline editing
+  lib/constants.ts         priority / category / status values
+  lib/mongodb.ts           cached Mongoose connection
+  lib/validate.ts          whitelists incoming task fields
+  models/Task.ts           Mongoose schema
+```
+
+To change the allowed priorities, categories or statuses, edit `src/lib/constants.ts`. The schema and UI both read from it.
