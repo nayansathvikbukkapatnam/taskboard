@@ -14,6 +14,10 @@ async function fetchList(path: string): Promise<NamedItem[]> {
   return data as NamedItem[];
 }
 
+function todayLabel() {
+  return new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" });
+}
+
 const headerBtn =
   "rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-medium text-white/80 transition hover:bg-white/15 hover:text-white";
 
@@ -52,7 +56,7 @@ export default function Board() {
   const closeManage = useCallback(() => setManageOpen(false), []);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="page-bg flex min-h-screen flex-col">
       <header className="app-bar sticky top-0 z-20 text-white">
         <div className="flex items-center justify-between px-6 py-3">
           <div className="flex items-center gap-3">
@@ -68,6 +72,7 @@ export default function Board() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <span className="mr-2 hidden text-xs text-white/60 md:inline">{todayLabel()}</span>
             <button onClick={() => openManage("categories")} className={headerBtn}>
               + Categories
             </button>

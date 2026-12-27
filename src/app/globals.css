@@ -102,3 +102,143 @@ body {
 .btn-danger {
   @apply rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm transition hover:bg-red-700 disabled:opacity-40;
 }
+
+/* ---------- Page backdrop ---------- */
+.page-bg {
+  background:
+    radial-gradient(900px 500px at 8% -10%, rgba(99, 102, 241, 0.16), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(700px 400px at 50% 110%, rgba(168, 85, 247, 0.10), transparent 60%),
+    #f3f5fb;
+}
+.dark .page-bg {
+  background:
+    radial-gradient(900px 500px at 8% -10%, rgba(99, 102, 241, 0.22), transparent 60%),
+    radial-gradient(800px 500px at 100% 0%, rgba(56, 189, 248, 0.14), transparent 60%),
+    radial-gradient(700px 400px at 50% 110%, rgba(168, 85, 247, 0.16), transparent 60%),
+    #070a14;
+}
+
+/* ---------- Surfaces ---------- */
+.surface {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -20px rgba(15, 23, 42, 0.25);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.dark .surface {
+  background: rgba(17, 21, 38, 0.72);
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 20px 40px -24px rgba(0, 0, 0, 0.7);
+}
+
+/* ---------- Stat cards ---------- */
+.stat {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1rem;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+.stat::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, var(--tint) 0%, transparent 65%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+.dark .stat::before { opacity: 0.35; }
+.stat:hover { transform: translateY(-2px); box-shadow: 0 18px 40px -22px var(--glow); }
+.stat.active { box-shadow: 0 0 0 2px var(--ring), 0 18px 40px -22px var(--glow); }
+.stat-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.75rem;
+  color: white;
+  background: linear-gradient(135deg, var(--from), var(--to));
+  box-shadow: 0 8px 18px -8px var(--glow);
+}
+
+.stat-todo     { --tint: #cbd5e1; --from: #94a3b8; --to: #64748b; --glow: rgba(100,116,139,.6); --ring: #94a3b8; }
+.stat-progress { --tint: #bfdbfe; --from: #60a5fa; --to: #2563eb; --glow: rgba(37,99,235,.6); --ring: #3b82f6; }
+.stat-review   { --tint: #ddd6fe; --from: #a78bfa; --to: #7c3aed; --glow: rgba(124,58,237,.6); --ring: #8b5cf6; }
+.stat-blocked  { --tint: #fecaca; --from: #f87171; --to: #dc2626; --glow: rgba(220,38,38,.6); --ring: #ef4444; }
+.stat-done     { --tint: #bbf7d0; --from: #34d399; --to: #059669; --glow: rgba(5,150,105,.6); --ring: #10b981; }
+
+/* ---------- Pills with a dot (priority / status selects) ---------- */
+.pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+}
+.pill::before {
+  content: "";
+  position: absolute;
+  left: 0.55rem;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: var(--dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 25%, transparent);
+  pointer-events: none;
+}
+.pill select {
+  width: 100%;
+  padding-left: 1.4rem;
+  border-radius: 9999px;
+}
+
+/* ---------- Toggle switch ---------- */
+.switch { position: relative; display: inline-flex; cursor: pointer; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track {
+  width: 2.25rem;
+  height: 1.25rem;
+  border-radius: 9999px;
+  background: #cbd5e1;
+  transition: background 0.2s ease;
+  position: relative;
+}
+.dark .switch .track { background: #3f3f46; }
+.switch .thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  background: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease;
+}
+.switch input:checked + .track { background: linear-gradient(135deg, #34d399, #059669); }
+.switch input:checked + .track .thumb { transform: translateX(1rem); }
+.switch input:focus-visible + .track { box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.4); }
+
+/* ---------- Table polish ---------- */
+.row-in { animation: rowIn 0.25s ease both; }
+@keyframes rowIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: none; }
+}
+.jira-badge {
+  display: inline-block;
+  border-radius: 0.375rem;
+  padding: 0.1rem 0.4rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+.dark .jira-badge { color: #93c5fd; background: rgba(30, 58, 138, 0.45); }
+
+@media (prefers-reduced-motion: reduce) {
+  .row-in, .stat { animation: none; transition: none; }
+}

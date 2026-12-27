@@ -21,6 +21,12 @@ const PRIORITY_STYLE: Record<Priority, string> = {
   Medium: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
   Low: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
 };
+const PRIORITY_DOT: Record<Priority, string> = {
+  Critical: "#ef4444",
+  High: "#f97316",
+  Medium: "#f59e0b",
+  Low: "#a1a1aa",
+};
 
 const STATUS_STYLE: Record<Status, string> = {
   "To Do": "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
@@ -29,14 +35,36 @@ const STATUS_STYLE: Record<Status, string> = {
   Blocked: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
   Done: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
 };
-
-const STATUS_ACCENT: Record<Status, string> = {
-  "To Do": "bg-zinc-400",
-  "In Progress": "bg-blue-500",
-  "In Review": "bg-violet-500",
-  Blocked: "bg-red-500",
-  Done: "bg-emerald-500",
+const STATUS_DOT: Record<Status, string> = {
+  "To Do": "#94a3b8",
+  "In Progress": "#3b82f6",
+  "In Review": "#8b5cf6",
+  Blocked: "#ef4444",
+  Done: "#10b981",
 };
+const STAT_CLASS: Record<Status, string> = {
+  "To Do": "stat-todo",
+  "In Progress": "stat-progress",
+  "In Review": "stat-review",
+  Blocked: "stat-blocked",
+  Done: "stat-done",
+};
+
+function StatIcon({ status }: { status: Status }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  switch (status) {
+    case "To Do":
+      return <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" {...common}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>;
+    case "In Progress":
+      return <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" {...common}><path d="M21 12a9 9 0 1 1-6.2-8.6" /><path d="M21 3v6h-6" /></svg>;
+    case "In Review":
+      return <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" {...common}><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>;
+    case "Blocked":
+      return <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" {...common}><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></svg>;
+    case "Done":
+      return <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" {...common}><path d="M20 6L9 17l-5-5" /></svg>;
+  }
+}
 
 const EMPTY_DRAFT: TaskInput = {
   jiraKey: "",
@@ -197,36 +225,53 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
     <div className="space-y-4">
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {STATUSES.map((s) => {
-          const active = statusFilter === s;
+        {STATUSES.map((st) => {
+          const active = statusFilter === st;
+          const n = counts[st] ?? 0;
+          const pct = tasks.length ? Math.round((n / tasks.length) * 100) : 0;
           return (
             <button
-              key={s}
-              onClick={() => setStatusFilter(active ? "All" : s)}
-              className={`group relative overflow-hidden rounded-xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:bg-zinc-900 ${
-                active ? "border-blue-500 ring-2 ring-blue-500/30" : "border-zinc-200 dark:border-zinc-800"
-              }`}
+              key={st}
+              onClick={() => setStatusFilter(active ? "All" : st)}
+              className={`stat surface ${STAT_CLASS[st]} ${active ? "active" : ""} p-4 text-left`}
             >
-              <span className={`absolute inset-y-0 left-0 w-1 ${STATUS_ACCENT[s]}`} />
-              <div className="text-xs font-medium uppercase tracking-wider text-zinc-500">{s}</div>
-              <div className="mt-1 text-3xl font-semibold tabular-nums">{counts[s] ?? 0}</div>
+              <div className="relative flex items-start justify-between">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">{st}</div>
+                  <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight">{n}</div>
+                </div>
+                <span className="stat-icon">
+                  <StatIcon status={st} />
+                </span>
+              </div>
+              <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
+                <div
+                  className="h-full rounded-full transition-all duration-500"
+                  style={{ width: `${pct}%`, background: `linear-gradient(90deg, var(--from), var(--to))` }}
+                />
+              </div>
             </button>
           );
         })}
       </div>
 
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search ticket, details, PR, comments…"
-          className="w-72 rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-1.5 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-950 dark:focus:bg-zinc-900"
-        />
+      <div className="surface flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 text-sm">
+        <label className="relative">
+          <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+            <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+          </svg>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search ticket, details, PR, comments…"
+            className="w-80 rounded-full border border-zinc-300 bg-white/70 py-1.5 pl-9 pr-3 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-950/60 dark:focus:bg-zinc-900"
+          />
+        </label>
         <select
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-lg border border-zinc-300 bg-zinc-50 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-950"
+          className="rounded-full border border-zinc-300 bg-white/70 px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-950/60"
         >
           <option value="All">All categories</option>
           {categories.map((c) => (
@@ -236,7 +281,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
         <select
           value={sortKey}
           onChange={(e) => setSortKey(e.target.value as SortKey)}
-          className="rounded-lg border border-zinc-300 bg-zinc-50 px-2 py-1.5 dark:border-zinc-700 dark:bg-zinc-950"
+          className="rounded-full border border-zinc-300 bg-white/70 px-3 py-1.5 dark:border-zinc-700 dark:bg-zinc-950/60"
         >
           <option value="priority">Sort: priority</option>
           <option value="updated">Sort: last updated</option>
@@ -261,9 +306,9 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
       )}
 
       {/* Table */}
-      <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="surface overflow-hidden rounded-2xl">
         <table className="w-full table-fixed text-left text-sm">
-          <thead className="sticky top-0 z-10 bg-zinc-50 text-xs uppercase tracking-wider text-zinc-500 dark:bg-zinc-950">
+          <thead className="sticky top-0 z-10 bg-zinc-50/80 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 backdrop-blur dark:bg-zinc-950/60">
             <tr>
               <th className="w-[9%] px-3 py-3">Jira Number</th>
               <th className="px-3 py-3">Task details</th>
@@ -276,9 +321,9 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
               <th className="w-14 px-2 py-3"></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <tbody className="divide-y divide-zinc-100 dark:divide-white/5">
             {/* Quick add row */}
-            <tr className="bg-blue-50/40 dark:bg-blue-950/20">
+            <tr className="bg-blue-50/60 dark:bg-blue-950/25">
               <td className="px-2 py-2">
                 <input
                   className={inputCls}
@@ -298,6 +343,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                 />
               </td>
               <td className="px-3 py-2">
+<span className="pill" style={{ "--dot": PRIORITY_DOT[draft.priority] } as React.CSSProperties}>
                 <select
                   className={`${selectCls} ${PRIORITY_STYLE[draft.priority]}`}
                   value={draft.priority}
@@ -307,6 +353,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                     <option key={p}>{p}</option>
                   ))}
                 </select>
+</span>
               </td>
               <td className="px-3 py-2">
                 <select
@@ -324,6 +371,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                 <PrCell prs={draft.prs} repos={reposByUsage} onChange={(prs) => setDraft({ ...draft, prs })} />
               </td>
               <td className="px-3 py-2">
+<span className="pill" style={{ "--dot": STATUS_DOT[draft.status] } as React.CSSProperties}>
                 <select
                   className={`${selectCls} ${STATUS_STYLE[draft.status]}`}
                   value={draft.status}
@@ -333,13 +381,17 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                     <option key={s}>{s}</option>
                   ))}
                 </select>
+</span>
               </td>
               <td className="px-2 py-2 text-center">
-                <input
-                  type="checkbox"
-                  checked={draft.mergedToMaster}
-                  onChange={(e) => setDraft({ ...draft, mergedToMaster: e.target.checked })}
-                />
+                <label className="switch" title="Merged to master">
+                  <input
+                    type="checkbox"
+                    checked={draft.mergedToMaster}
+                    onChange={(e) => setDraft({ ...draft, mergedToMaster: e.target.checked })}
+                  />
+                  <span className="track"><span className="thumb" /></span>
+                </label>
               </td>
               <td className="px-2 py-2">
                 <input
@@ -370,8 +422,26 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
             )}
             {!loading && visible.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-3 py-16 text-center text-zinc-500">
-                  {tasks.length === 0 ? "No tasks yet. Add one above." : "Nothing matches the current filters."}
+                <td colSpan={9} className="px-3 py-14 text-center text-zinc-500">
+                  <svg viewBox="0 0 120 80" className="mx-auto mb-3 h-20 w-32 opacity-80" fill="none">
+                    <defs>
+                      <linearGradient id="emptyGrad" x1="0" x2="1">
+                        <stop offset="0" stopColor="#60a5fa" /><stop offset="1" stopColor="#a78bfa" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="14" y="14" width="92" height="56" rx="10" stroke="url(#emptyGrad)" strokeWidth="2.5" />
+                    <rect x="26" y="28" width="40" height="6" rx="3" fill="url(#emptyGrad)" opacity="0.6" />
+                    <rect x="26" y="42" width="60" height="6" rx="3" fill="url(#emptyGrad)" opacity="0.35" />
+                    <rect x="26" y="56" width="30" height="6" rx="3" fill="url(#emptyGrad)" opacity="0.2" />
+                    <circle cx="94" cy="20" r="12" fill="url(#emptyGrad)" />
+                    <path d="M89 20l3.5 3.5L100 16" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  <div className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
+                    {tasks.length === 0 ? "All clear" : "Nothing matches"}
+                  </div>
+                  <div className="text-xs">
+                    {tasks.length === 0 ? "Add your first task in the blue row above." : "Try clearing a filter or the search."}
+                  </div>
                 </td>
               </tr>
             )}
@@ -408,11 +478,11 @@ function TaskRow({
 }) {
   const done = task.status === "Done";
   return (
-    <tr className={`transition hover:bg-zinc-50 dark:hover:bg-zinc-800/60 ${done ? "opacity-60" : ""}`}>
+    <tr className={`row-in transition hover:bg-blue-50/40 dark:hover:bg-white/5 ${done ? "opacity-60" : ""}`}>
       <td className="px-2 py-2">
         <TextCell
           value={task.jiraKey}
-          mono
+          badge
           href={JIRA_BASE && task.jiraKey ? `${JIRA_BASE}${task.jiraKey}` : undefined}
           onSave={(v) => onUpdate(task._id, { jiraKey: v })}
         />
@@ -421,6 +491,7 @@ function TaskRow({
         <TextCell value={task.details} onSave={(v) => onUpdate(task._id, { details: v })} />
       </td>
       <td className="px-3 py-2">
+<span className="pill" style={{ "--dot": PRIORITY_DOT[task.priority] } as React.CSSProperties}>
         <select
           className={`${selectCls} ${PRIORITY_STYLE[task.priority]}`}
           value={task.priority}
@@ -430,6 +501,7 @@ function TaskRow({
             <option key={p}>{p}</option>
           ))}
         </select>
+</span>
       </td>
       <td className="px-3 py-2">
         <select
@@ -446,6 +518,7 @@ function TaskRow({
         <PrCell prs={task.prs ?? []} repos={repos} onChange={(prs) => onUpdate(task._id, { prs })} />
       </td>
       <td className="px-3 py-2">
+<span className="pill" style={{ "--dot": STATUS_DOT[task.status] } as React.CSSProperties}>
         <select
           className={`${selectCls} ${STATUS_STYLE[task.status]}`}
           value={task.status}
@@ -455,13 +528,17 @@ function TaskRow({
             <option key={s}>{s}</option>
           ))}
         </select>
+</span>
       </td>
       <td className="px-2 py-2 text-center">
-        <input
-          type="checkbox"
-          checked={task.mergedToMaster}
-          onChange={(e) => onUpdate(task._id, { mergedToMaster: e.target.checked })}
-        />
+        <label className="switch" title="Merged to master">
+          <input
+            type="checkbox"
+            checked={task.mergedToMaster}
+            onChange={(e) => onUpdate(task._id, { mergedToMaster: e.target.checked })}
+          />
+          <span className="track"><span className="thumb" /></span>
+        </label>
       </td>
       <td className="px-2 py-2">
         <TextCell
@@ -487,12 +564,14 @@ function TextCell({
   value,
   onSave,
   mono,
+  badge,
   href,
   placeholder = "—",
 }: {
   value: string;
   onSave: (v: string) => void;
   mono?: boolean;
+  badge?: boolean;
   href?: string;
   placeholder?: string;
 }) {
@@ -513,7 +592,7 @@ function TextCell({
     return (
       <input
         autoFocus
-        className={`${inputCls} ${mono ? "font-mono" : ""}`}
+        className={`${inputCls} ${mono || badge ? "font-mono" : ""}`}
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
@@ -541,10 +620,12 @@ function TextCell({
           target="_blank"
           rel="noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="text-blue-600 hover:underline dark:text-blue-400"
+          className={badge ? "jira-badge hover:underline" : "text-blue-600 hover:underline dark:text-blue-400"}
         >
           {value}
         </a>
+      ) : badge && value ? (
+        <span className="jira-badge">{value}</span>
       ) : (
         value || placeholder
       )}
