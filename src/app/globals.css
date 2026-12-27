@@ -82,3 +82,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .blob, .shake { animation: none; }
 }
+
+/* ---------- App bar ---------- */
+.app-bar {
+  background: linear-gradient(90deg, #0b1230 0%, #141a44 55%, #1a1040 100%);
+  box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+}
