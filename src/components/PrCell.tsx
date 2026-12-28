@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { PullRequest } from "@/lib/constants";
 
 /** Optional link template, e.g. https://bitbucket.org/myteam/{repo}/pull-requests/{number} */
@@ -24,7 +25,10 @@ export default function PrCell({ prs, repos, onChange }: Props) {
 
   const openPicker = () => {
     const r = anchor.current?.getBoundingClientRect();
-    if (r) setPos({ top: r.bottom + 4, left: Math.min(r.left, window.innerWidth - 340) });
+    if (r) {
+      const top = r.bottom + 4 + 300 > window.innerHeight ? Math.max(8, r.top - 304) : r.bottom + 4;
+      setPos({ top, left: Math.min(r.left, window.innerWidth - 340) });
+    }
     setOpen(true);
   };
 
@@ -77,17 +81,20 @@ export default function PrCell({ prs, repos, onChange }: Props) {
         {prs.length === 0 ? "+ PR" : "+"}
       </button>
 
-      {open && (
-        <PrPicker
-          repos={repos}
-          pos={pos}
-          onAdd={(pr) => {
-            if (prs.some((p) => p.repo === pr.repo && p.number === pr.number)) return;
-            onChange([...prs, pr]);
-          }}
-          onClose={() => setOpen(false)}
-        />
-      )}
+      {open &&
+        // Portal to <body>: the table's blurred panel would otherwise trap and clip a fixed popover.
+        createPortal(
+          <PrPicker
+            repos={repos}
+            pos={pos}
+            onAdd={(pr) => {
+              if (prs.some((p) => p.repo === pr.repo && p.number === pr.number)) return;
+              onChange([...prs, pr]);
+            }}
+            onClose={() => setOpen(false)}
+          />,
+          document.body
+        )}
     </div>
   );
 }
