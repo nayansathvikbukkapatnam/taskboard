@@ -72,6 +72,7 @@ const EMPTY_DRAFT: TaskInput = {
   priority: "Medium",
   category: "",
   prs: [],
+  mergedToDev: false,
   status: "To Do",
   mergedToMaster: false,
   comments: "",
@@ -313,10 +314,11 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
               <th className="px-3 py-3">Task details</th>
               <th className="w-[9%] px-3 py-3">Priority</th>
               <th className="w-[12%] px-3 py-3">Category</th>
+              <th className="w-24 px-2 py-3 text-center leading-tight">Merged to Dev</th>
               <th className="w-[16%] px-3 py-3">Pull requests</th>
               <th className="w-[10%] px-3 py-3">Status</th>
               <th className="w-24 px-2 py-3 text-center leading-tight">Merged to Master</th>
-              <th className="w-[15%] px-3 py-3">Comments</th>
+              <th className="w-[14%] px-3 py-3">Comments</th>
               <th className="w-14 px-2 py-3"></th>
             </tr>
           </thead>
@@ -366,6 +368,16 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                   ))}
                 </select>
               </td>
+              <td className="px-2 py-2 text-center">
+                <label className="switch" title="Merged to dev">
+                  <input
+                    type="checkbox"
+                    checked={draft.mergedToDev}
+                    onChange={(e) => setDraft({ ...draft, mergedToDev: e.target.checked })}
+                  />
+                  <span className="track"><span className="thumb" /></span>
+                </label>
+              </td>
               <td className="px-3 py-2">
                 <PrCell prs={draft.prs} repos={reposByUsage} onChange={(prs) => setDraft({ ...draft, prs })} />
               </td>
@@ -414,14 +426,14 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
 
             {loading && (
               <tr>
-                <td colSpan={9} className="px-3 py-16 text-center text-zinc-500">
+                <td colSpan={10} className="px-3 py-16 text-center text-zinc-500">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && visible.length === 0 && (
               <tr>
-                <td colSpan={9} className="px-3 py-14 text-center text-zinc-500">
+                <td colSpan={10} className="px-3 py-14 text-center text-zinc-500">
                   <svg viewBox="0 0 120 80" className="mx-auto mb-3 h-20 w-32 opacity-80" fill="none">
                     <defs>
                       <linearGradient id="emptyGrad" x1="0" x2="1">
@@ -513,6 +525,16 @@ function TaskRow({
             <option key={c}>{c}</option>
           ))}
         </select>
+      </td>
+      <td className="px-2 py-2 text-center">
+        <label className="switch" title="Merged to dev">
+          <input
+            type="checkbox"
+            checked={task.mergedToDev ?? false}
+            onChange={(e) => onUpdate(task._id, { mergedToDev: e.target.checked })}
+          />
+          <span className="track"><span className="thumb" /></span>
+        </label>
       </td>
       <td className="px-3 py-2">
         <PrCell prs={task.prs ?? []} repos={repos} onChange={(prs) => onUpdate(task._id, { prs })} />

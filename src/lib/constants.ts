@@ -47,6 +47,7 @@ export interface Task {
   priority: Priority;
   category: string;
   prs: PullRequest[];
+  mergedToDev: boolean;
   status: Status;
   mergedToMaster: boolean;
   comments: string;

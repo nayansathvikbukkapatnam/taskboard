@@ -16,6 +16,7 @@ const TaskSchema = new Schema(
     priority: { type: String, enum: PRIORITIES, default: "Medium" },
     category: { type: String, default: "", trim: true },
     prs: { type: [PullRequestSchema], default: [] },
+    mergedToDev: { type: Boolean, default: false },
     status: { type: String, enum: STATUSES, default: "To Do" },
     mergedToMaster: { type: Boolean, default: false },
     comments: { type: String, default: "", trim: true },
