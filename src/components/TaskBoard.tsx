@@ -222,6 +222,13 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
     return c;
   }, [tasks]);
 
+  // "All" view: no status filter and Done rows not hidden.
+  const allActive = statusFilter === "All" && !hideDone;
+  const showAll = () => {
+    setStatusFilter("All");
+    setHideDone(false);
+  };
+
   // Repos ordered by how often they appear on tasks, so the usual ones come first in the picker.
   const reposByUsage = useMemo(() => {
     const use: Record<string, number> = {};
@@ -234,8 +241,28 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
 
   return (
     <div className="space-y-4">
-      {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {/* Stat cards: "All" first, then one per status */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <button
+          onClick={showAll}
+          className={`stat surface stat-all ${allActive ? "active" : ""} p-4 text-left`}
+          title="Show every task, including Done"
+        >
+          <div className="relative flex items-start justify-between">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">All tasks</div>
+              <div className="mt-1 text-3xl font-bold tabular-nums tracking-tight">{tasks.length}</div>
+            </div>
+            <span className="stat-icon">
+              <svg viewBox="0 0 24 24" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="3" y="4" width="18" height="16" rx="3" /><path d="M3 10h18M9 4v16" />
+              </svg>
+            </span>
+          </div>
+          <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
+            <div className="h-full w-full rounded-full" style={{ background: "linear-gradient(90deg, var(--from), var(--to))" }} />
+          </div>
+        </button>
         {STATUSES.map((st) => {
           const active = statusFilter === st;
           const n = counts[st] ?? 0;

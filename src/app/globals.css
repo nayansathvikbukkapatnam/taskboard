@@ -163,6 +163,7 @@ body {
   box-shadow: 0 8px 18px -8px var(--glow);
 }
 
+.stat-all      { --tint: #c7d2fe; --from: #818cf8; --to: #4f46e5; --glow: rgba(79,70,229,.6); --ring: #6366f1; }
 .stat-todo     { --tint: #cbd5e1; --from: #94a3b8; --to: #64748b; --glow: rgba(100,116,139,.6); --ring: #94a3b8; }
 .stat-progress { --tint: #bfdbfe; --from: #60a5fa; --to: #2563eb; --glow: rgba(37,99,235,.6); --ring: #3b82f6; }
 .stat-review   { --tint: #ddd6fe; --from: #a78bfa; --to: #7c3aed; --glow: rgba(124,58,237,.6); --ring: #8b5cf6; }
