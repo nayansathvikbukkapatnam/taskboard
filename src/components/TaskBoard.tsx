@@ -106,6 +106,16 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<TaskInput>(EMPTY_DRAFT);
   const [adding, setAdding] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const openAdd = () => {
+    setDraft(EMPTY_DRAFT);
+    setAddOpen(true);
+  };
+  const cancelAdd = () => {
+    setAddOpen(false);
+    setDraft(EMPTY_DRAFT);
+  };
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<Status | "All">("All");
@@ -153,6 +163,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
       });
       setTasks((t) => [created, ...t]);
       setDraft(EMPTY_DRAFT);
+      setAddOpen(false);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -257,6 +268,16 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
 
       {/* Toolbar */}
       <div className="surface flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 text-sm">
+        <button
+          onClick={addOpen ? cancelAdd : openAdd}
+          className={
+            addOpen
+              ? "rounded-full border border-zinc-300 px-4 py-1.5 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              : "cta-btn rounded-full px-4 py-1.5 text-sm font-semibold text-white"
+          }
+        >
+          {addOpen ? "Cancel" : "+ Add task"}
+        </button>
         <label className="relative">
           <svg viewBox="0 0 24 24" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
@@ -310,23 +331,28 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
         <table className="w-full table-fixed text-left text-sm">
           <thead className="sticky top-0 z-10 bg-zinc-50/80 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 backdrop-blur dark:bg-zinc-950/60">
             <tr>
-              <th className="w-[9%] px-3 py-3">Jira Number</th>
-              <th className="px-3 py-3">Task details</th>
-              <th className="w-[9%] px-3 py-3">Priority</th>
-              <th className="w-[12%] px-3 py-3">Category</th>
-              <th className="w-24 px-2 py-3 text-center leading-tight">Merged to Dev</th>
-              <th className="w-[16%] px-3 py-3">Pull requests</th>
-              <th className="w-[10%] px-3 py-3">Status</th>
-              <th className="w-24 px-2 py-3 text-center leading-tight">Merged to Master</th>
-              <th className="w-[14%] px-3 py-3">Comments</th>
-              <th className="w-14 px-2 py-3"></th>
+              <th className="w-[7%] px-3 py-3">Jira Number</th>
+              <th className="w-[24%] px-3 py-3">Task details</th>
+              <th className="w-[8%] px-3 py-3">Priority</th>
+              <th className="w-[10%] px-3 py-3">Category</th>
+              <th className="w-20 px-1 py-3 text-center leading-tight">Merged to Dev</th>
+              <th className="w-[14%] px-3 py-3">Pull requests</th>
+              <th className="w-[9%] px-3 py-3">Status</th>
+              <th className="w-20 px-1 py-3 text-center leading-tight">Merged to Master</th>
+              <th className="px-3 py-3">Comments</th>
+              <th className="w-10 px-1 py-3"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-white/5">
-            {/* Quick add row */}
-            <tr className="bg-blue-50/60 dark:bg-blue-950/25">
+            {/* Add row, shown only after "+ Add task" */}
+            {addOpen && (
+            <tr
+              className="row-in bg-blue-50/60 dark:bg-blue-950/25"
+              onKeyDown={(e) => e.key === "Escape" && cancelAdd()}
+            >
               <td className="px-2 py-2">
                 <input
+                  autoFocus
                   className={inputCls}
                   placeholder="ABC-123"
                   value={draft.jiraKey}
@@ -419,10 +445,11 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                   disabled={adding || (!draft.details.trim() && !draft.jiraKey.trim())}
                   className="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-blue-700 disabled:opacity-40"
                 >
-                  {adding ? "…" : "Add"}
+                  {adding ? "…" : "Save"}
                 </button>
               </td>
             </tr>
+            )}
 
             {loading && (
               <tr>
@@ -451,7 +478,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                     {tasks.length === 0 ? "All clear" : "Nothing matches"}
                   </div>
                   <div className="text-xs">
-                    {tasks.length === 0 ? "Add your first task in the blue row above." : "Try clearing a filter or the search."}
+                    {tasks.length === 0 ? "Click + Add task to create your first one." : "Try clearing a filter or the search."}
                   </div>
                 </td>
               </tr>

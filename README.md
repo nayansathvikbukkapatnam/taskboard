@@ -34,7 +34,7 @@ Columns: Jira number, task details, priority, category, merged to dev, pull requ
 
 ## Usage
 
-- Type in the blue row at the top and press Enter (or click Add) to create a task.
+- Click "+ Add task" above the table, fill the blue row, then press Enter or Save. Escape or Cancel closes it.
 - Click any text cell to edit it inline. Enter saves, Escape cancels.
 - Priority, category and status are dropdowns; merged is a checkbox. Every change saves immediately.
 - Filter by clicking a status chip, choosing a category, or searching. "Hide done" is on by default.
