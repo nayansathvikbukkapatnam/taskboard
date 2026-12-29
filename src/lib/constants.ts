@@ -49,6 +49,7 @@ export interface Task {
   prs: PullRequest[];
   mergedToDev: boolean;
   status: Status;
+  reopened: boolean;
   mergedToMaster: boolean;
   comments: string;
   createdAt: string;

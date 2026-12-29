@@ -19,6 +19,7 @@ export function pickTaskFields(body: unknown): Partial<TaskInput> {
     out.status = src.status as TaskInput["status"];
   }
   if (typeof src.mergedToDev === "boolean") out.mergedToDev = src.mergedToDev;
+  if (typeof src.reopened === "boolean") out.reopened = src.reopened;
   if (typeof src.mergedToMaster === "boolean") out.mergedToMaster = src.mergedToMaster;
   if (Array.isArray(src.prs)) out.prs = pickPrs(src.prs);
 

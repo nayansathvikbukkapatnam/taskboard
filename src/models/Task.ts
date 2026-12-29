@@ -18,6 +18,7 @@ const TaskSchema = new Schema(
     prs: { type: [PullRequestSchema], default: [] },
     mergedToDev: { type: Boolean, default: false },
     status: { type: String, enum: STATUSES, default: "To Do" },
+    reopened: { type: Boolean, default: false },
     mergedToMaster: { type: Boolean, default: false },
     comments: { type: String, default: "", trim: true },
   },

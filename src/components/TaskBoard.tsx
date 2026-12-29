@@ -16,14 +16,14 @@ const JIRA_BASE = process.env.NEXT_PUBLIC_JIRA_BASE_URL;
 const PRIORITY_RANK: Record<Priority, number> = { Critical: 0, High: 1, Medium: 2, Low: 3 };
 
 const PRIORITY_STYLE: Record<Priority, string> = {
-  Critical: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
-  High: "bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200",
+  Critical: "bg-rose-900 text-white font-semibold",
+  High: "bg-red-600 text-white font-semibold",
   Medium: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
   Low: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300",
 };
 const PRIORITY_DOT: Record<Priority, string> = {
-  Critical: "#ef4444",
-  High: "#f97316",
+  Critical: "#fda4af",
+  High: "#fecaca",
   Medium: "#f59e0b",
   Low: "#a1a1aa",
 };
@@ -74,6 +74,7 @@ const EMPTY_DRAFT: TaskInput = {
   prs: [],
   mergedToDev: false,
   status: "To Do",
+  reopened: false,
   mergedToMaster: false,
   comments: "",
 };
@@ -358,13 +359,14 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
         <table className="w-full table-fixed text-left text-sm">
           <thead className="sticky top-0 z-10 bg-zinc-50/80 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 backdrop-blur dark:bg-zinc-950/60">
             <tr>
-              <th className="w-[7%] px-3 py-3">Jira Number</th>
-              <th className="w-[24%] px-3 py-3">Task details</th>
+              <th className="w-[6%] px-3 py-3">Jira Number</th>
+              <th className="w-[22%] px-3 py-3">Task details</th>
               <th className="w-[8%] px-3 py-3">Priority</th>
-              <th className="w-[10%] px-3 py-3">Category</th>
+              <th className="w-[9%] px-3 py-3">Category</th>
               <th className="w-20 px-1 py-3 text-center leading-tight">Merged to Dev</th>
-              <th className="w-[14%] px-3 py-3">Pull requests</th>
+              <th className="w-[13%] px-3 py-3">Pull requests</th>
               <th className="w-[9%] px-3 py-3">Status</th>
+              <th className="w-20 px-1 py-3 text-center">Reopened</th>
               <th className="w-20 px-1 py-3 text-center leading-tight">Merged to Master</th>
               <th className="px-3 py-3">Comments</th>
               <th className="w-10 px-1 py-3"></th>
@@ -447,6 +449,14 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                 </select>
 </span>
               </td>
+              <td className="px-1 py-2 text-center">
+                <ReopenButton
+                  reopened={draft.reopened}
+                  onToggle={() =>
+                    setDraft({ ...draft, reopened: !draft.reopened, status: !draft.reopened && draft.status === "Done" ? "To Do" : draft.status })
+                  }
+                />
+              </td>
               <td className="px-2 py-2 text-center">
                 <label className="switch" title="Merged to master">
                   <input
@@ -460,7 +470,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
               <td className="px-2 py-2">
                 <input
                   className={inputCls}
-                  placeholder="Add a note…"
+                  placeholder="Note…"
                   value={draft.comments}
                   onChange={(e) => setDraft({ ...draft, comments: e.target.value })}
                   onKeyDown={(e) => e.key === "Enter" && addTask()}
@@ -480,14 +490,14 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
 
             {loading && (
               <tr>
-                <td colSpan={10} className="px-3 py-16 text-center text-zinc-500">
+                <td colSpan={11} className="px-3 py-16 text-center text-zinc-500">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && visible.length === 0 && (
               <tr>
-                <td colSpan={10} className="px-3 py-14 text-center text-zinc-500">
+                <td colSpan={11} className="px-3 py-14 text-center text-zinc-500">
                   <svg viewBox="0 0 120 80" className="mx-auto mb-3 h-20 w-32 opacity-80" fill="none">
                     <defs>
                       <linearGradient id="emptyGrad" x1="0" x2="1">
@@ -606,6 +616,15 @@ function TaskRow({
         </select>
 </span>
       </td>
+      <td className="px-1 py-2 text-center">
+        <ReopenButton
+          reopened={task.reopened ?? false}
+          onToggle={() => {
+            const next = !task.reopened;
+            onUpdate(task._id, next && task.status === "Done" ? { reopened: true, status: "To Do" } : { reopened: next });
+          }}
+        />
+      </td>
       <td className="px-2 py-2 text-center">
         <label className="switch" title="Merged to master">
           <input
@@ -619,7 +638,7 @@ function TaskRow({
       <td className="px-2 py-2">
         <TextCell
           value={task.comments ?? ""}
-          placeholder="Add a note…"
+          placeholder="Note…"
           onSave={(v) => onUpdate(task._id, { comments: v })}
         />
       </td>
@@ -633,6 +652,25 @@ function TaskRow({
         </button>
       </td>
     </tr>
+  );
+}
+
+function ReopenButton({ reopened, onToggle }: { reopened: boolean; onToggle: () => void }) {
+  return (
+    <button
+      onClick={onToggle}
+      title={reopened ? "Marked as reopened. Click to clear." : "Mark this task as reopened"}
+      className={
+        reopened
+          ? "inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm hover:bg-amber-600"
+          : "inline-flex items-center gap-1 rounded-full border border-dashed border-zinc-300 px-2.5 py-1 text-[11px] font-medium text-zinc-500 hover:border-amber-500 hover:text-amber-600 dark:border-zinc-700"
+      }
+    >
+      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" />
+      </svg>
+      {reopened ? "Reopened" : "Reopen"}
+    </button>
   );
 }
 
