@@ -1,5 +1,5 @@
 import mongoose, { Schema, type InferSchemaType } from "mongoose";
-import { PRIORITIES, STATUSES } from "@/lib/constants";
+import { ENVIRONMENTS, PRIORITIES, STATUSES } from "@/lib/constants";
 
 const PullRequestSchema = new Schema(
   {
@@ -15,12 +15,16 @@ const TaskSchema = new Schema(
     details: { type: String, default: "", trim: true },
     priority: { type: String, enum: PRIORITIES, default: "Medium" },
     category: { type: String, default: "", trim: true },
+    environment: { type: String, enum: [...ENVIRONMENTS, ""], default: "" },
+    location: { type: String, default: "", trim: true },
     prs: { type: [PullRequestSchema], default: [] },
     mergedToDev: { type: Boolean, default: false },
     status: { type: String, enum: STATUSES, default: "To Do" },
     reopened: { type: Boolean, default: false },
     mergedToMaster: { type: Boolean, default: false },
+    dataFixed: { type: Boolean, default: false },
     comments: { type: String, default: "", trim: true },
+    notes: { type: String, default: "", trim: true, maxlength: 20000 },
   },
   { timestamps: true }
 );

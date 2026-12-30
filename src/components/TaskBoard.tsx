@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  ENVIRONMENTS,
   PRIORITIES,
   STATUSES,
+  type Environment,
   type Priority,
   type Status,
   type Task,
   type TaskInput,
 } from "@/lib/constants";
 import PrCell from "./PrCell";
+import NotesModal from "./NotesModal";
 
 const JIRA_BASE = process.env.NEXT_PUBLIC_JIRA_BASE_URL;
 
@@ -42,6 +45,14 @@ const STATUS_DOT: Record<Status, string> = {
   Blocked: "#ef4444",
   Done: "#10b981",
 };
+const ENV_STYLE: Record<string, string> = {
+  "": "bg-zinc-100 text-zinc-400 dark:bg-zinc-800",
+  Dev: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200",
+  Stage: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
+  Prod: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
+};
+const ENV_DOT: Record<string, string> = { "": "#d4d4d8", Dev: "#0ea5e9", Stage: "#f59e0b", Prod: "#ef4444" };
+
 const STAT_CLASS: Record<Status, string> = {
   "To Do": "stat-todo",
   "In Progress": "stat-progress",
@@ -71,12 +82,16 @@ const EMPTY_DRAFT: TaskInput = {
   details: "",
   priority: "Medium",
   category: "",
+  environment: "",
+  location: "",
   prs: [],
   mergedToDev: false,
   status: "To Do",
   reopened: false,
   mergedToMaster: false,
+  dataFixed: false,
   comments: "",
+  notes: "",
 };
 
 type SortKey = "priority" | "updated" | "created";
@@ -108,6 +123,8 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
   const [draft, setDraft] = useState<TaskInput>(EMPTY_DRAFT);
   const [adding, setAdding] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  /** Which task's notes are open in the dialog; "draft" for the add row. */
+  const [notesFor, setNotesFor] = useState<Task | "draft" | null>(null);
 
   const openAdd = () => {
     setDraft(EMPTY_DRAFT);
@@ -203,7 +220,8 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
       if (statusFilter !== "All" && t.status !== statusFilter) return false;
       if (categoryFilter !== "All" && t.category !== categoryFilter) return false;
       const prText = (t.prs ?? []).map((p) => `${p.repo} #${p.number} ${p.number}`).join(" ");
-      if (q && !`${t.jiraKey} ${t.details} ${prText} ${t.comments}`.toLowerCase().includes(q)) return false;
+      const hay = `${t.jiraKey} ${t.details} ${prText} ${t.comments} ${t.location ?? ""} ${t.environment ?? ""} ${t.notes ?? ""}`;
+      if (q && !hay.toLowerCase().includes(q)) return false;
       return true;
     });
     return list.sort((a, b) => {
@@ -313,7 +331,7 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search ticket, details, PR, comments…"
+            placeholder="Search ticket, details, unit, PR, notes…"
             className="w-80 rounded-full border border-zinc-300 bg-white/70 py-1.5 pl-9 pr-3 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-950/60 dark:focus:bg-zinc-900"
           />
         </label>
@@ -359,17 +377,20 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
         <table className="w-full table-fixed text-left text-sm">
           <thead className="sticky top-0 z-10 bg-zinc-50/80 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 backdrop-blur dark:bg-zinc-950/60">
             <tr>
-              <th className="w-[6%] px-3 py-3">Jira Number</th>
-              <th className="w-[22%] px-3 py-3">Task details</th>
-              <th className="w-[8%] px-3 py-3">Priority</th>
-              <th className="w-[9%] px-3 py-3">Category</th>
-              <th className="w-20 px-1 py-3 text-center leading-tight">Merged to Dev</th>
-              <th className="w-[13%] px-3 py-3">Pull requests</th>
-              <th className="w-[9%] px-3 py-3">Status</th>
-              <th className="w-20 px-1 py-3 text-center">Reopened</th>
-              <th className="w-20 px-1 py-3 text-center leading-tight">Merged to Master</th>
-              <th className="px-3 py-3">Comments</th>
-              <th className="w-10 px-1 py-3"></th>
+              <th className="w-16 px-2 py-3 leading-tight">Jira Number</th>
+              <th className="w-[17%] px-2 py-3">Task details</th>
+              <th className="w-[9%] px-1 py-3">Priority</th>
+              <th className="w-[9%] px-1 py-3">Category</th>
+              <th className="w-[7%] px-1 py-3">Env</th>
+              <th className="w-[7%] px-2 py-3 leading-tight">Location / Unit</th>
+              <th className="w-14 px-1 py-3 text-center text-[10px] leading-tight">Merged to Dev</th>
+              <th className="w-[8%] px-2 py-3">Pull requests</th>
+              <th className="w-[8%] px-1 py-3">Status</th>
+              <th className="w-12 px-1 py-3 text-center text-[10px] leading-tight">Re­opened</th>
+              <th className="w-14 px-1 py-3 text-center text-[10px] leading-tight">Merged to Master</th>
+              <th className="w-14 px-1 py-3 text-center text-[10px] leading-tight">Data fixed?</th>
+              <th className="px-2 py-3">Comments</th>
+              <th className="w-14 px-1 py-3"></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100 dark:divide-white/5">
@@ -423,6 +444,18 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                   ))}
                 </select>
               </td>
+              <td className="px-1 py-2">
+                <EnvSelect value={draft.environment} onChange={(environment) => setDraft({ ...draft, environment })} />
+              </td>
+              <td className="px-1 py-2">
+                <input
+                  className={inputCls}
+                  placeholder="Lubbock, 0345"
+                  value={draft.location}
+                  onChange={(e) => setDraft({ ...draft, location: e.target.value })}
+                  onKeyDown={(e) => e.key === "Enter" && addTask()}
+                />
+              </td>
               <td className="px-2 py-2 text-center">
                 <label className="switch" title="Merged to dev">
                   <input
@@ -467,6 +500,16 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                   <span className="track"><span className="thumb" /></span>
                 </label>
               </td>
+              <td className="px-1 py-2 text-center">
+                <label className="switch" title="Data fixed?">
+                  <input
+                    type="checkbox"
+                    checked={draft.dataFixed}
+                    onChange={(e) => setDraft({ ...draft, dataFixed: e.target.checked })}
+                  />
+                  <span className="track"><span className="thumb" /></span>
+                </label>
+              </td>
               <td className="px-2 py-2">
                 <input
                   className={inputCls}
@@ -476,7 +519,9 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                   onKeyDown={(e) => e.key === "Enter" && addTask()}
                 />
               </td>
-              <td className="px-2 py-2 text-center">
+              <td className="px-1 py-2 text-center">
+                <div className="flex items-center justify-center gap-1">
+                <NotesButton hasNotes={!!draft.notes} onClick={() => setNotesFor("draft")} />
                 <button
                   onClick={addTask}
                   disabled={adding || (!draft.details.trim() && !draft.jiraKey.trim())}
@@ -484,20 +529,21 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                 >
                   {adding ? "…" : "Save"}
                 </button>
+                </div>
               </td>
             </tr>
             )}
 
             {loading && (
               <tr>
-                <td colSpan={11} className="px-3 py-16 text-center text-zinc-500">
+                <td colSpan={14} className="px-3 py-16 text-center text-zinc-500">
                   Loading…
                 </td>
               </tr>
             )}
             {!loading && visible.length === 0 && (
               <tr>
-                <td colSpan={11} className="px-3 py-14 text-center text-zinc-500">
+                <td colSpan={14} className="px-3 py-14 text-center text-zinc-500">
                   <svg viewBox="0 0 120 80" className="mx-auto mb-3 h-20 w-32 opacity-80" fill="none">
                     <defs>
                       <linearGradient id="emptyGrad" x1="0" x2="1">
@@ -529,12 +575,66 @@ export default function TaskBoard({ categories, repos }: { categories: string[];
                 repos={reposByUsage}
                 onUpdate={updateTask}
                 onDelete={deleteTask}
+                onOpenNotes={setNotesFor}
               />
             ))}
           </tbody>
         </table>
       </div>
+
+      <NotesModal
+        open={notesFor !== null}
+        title={
+          notesFor === "draft"
+            ? "New task"
+            : notesFor
+              ? `${notesFor.jiraKey ? notesFor.jiraKey + " · " : ""}${notesFor.details || "Untitled task"}`
+              : ""
+        }
+        value={notesFor === "draft" ? draft.notes : notesFor?.notes ?? ""}
+        onSave={(notes) => {
+          if (notesFor === "draft") setDraft((d) => ({ ...d, notes }));
+          else if (notesFor) updateTask(notesFor._id, { notes });
+        }}
+        onClose={() => setNotesFor(null)}
+      />
     </div>
+  );
+}
+
+function EnvSelect({ value, onChange }: { value: Environment; onChange: (v: Environment) => void }) {
+  return (
+    <span className="pill" style={{ "--dot": ENV_DOT[value] } as React.CSSProperties}>
+      <select
+        className={`${selectCls} ${ENV_STYLE[value]}`}
+        value={value}
+        onChange={(e) => onChange(e.target.value as Environment)}
+      >
+        <option value="">Env</option>
+        {ENVIRONMENTS.map((e) => (
+          <option key={e}>{e}</option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
+function NotesButton({ hasNotes, onClick }: { hasNotes: boolean; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      title={hasNotes ? "Open notes" : "Add notes"}
+      className={`relative rounded p-1 ${
+        hasNotes
+          ? "text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950"
+          : "text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800"
+      }`}
+    >
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" /><path d="M14 3v6h6M8 13h8M8 17h5" />
+      </svg>
+      {hasNotes && <span className="absolute right-0.5 top-0.5 h-1.5 w-1.5 rounded-full bg-blue-500" />}
+    </button>
   );
 }
 
@@ -544,12 +644,14 @@ function TaskRow({
   repos,
   onUpdate,
   onDelete,
+  onOpenNotes,
 }: {
   task: Task;
   categories: string[];
   repos: string[];
   onUpdate: (id: string, patch: Partial<TaskInput>) => void;
   onDelete: (id: string) => void;
+  onOpenNotes: (task: Task) => void;
 }) {
   const done = task.status === "Done";
   return (
@@ -589,6 +691,12 @@ function TaskRow({
             <option key={c}>{c}</option>
           ))}
         </select>
+      </td>
+      <td className="px-1 py-2">
+        <EnvSelect value={task.environment ?? ""} onChange={(environment) => onUpdate(task._id, { environment })} />
+      </td>
+      <td className="px-1 py-2">
+        <TextCell value={task.location ?? ""} placeholder="Unit…" onSave={(v) => onUpdate(task._id, { location: v })} />
       </td>
       <td className="px-2 py-2 text-center">
         <label className="switch" title="Merged to dev">
@@ -635,6 +743,16 @@ function TaskRow({
           <span className="track"><span className="thumb" /></span>
         </label>
       </td>
+      <td className="px-1 py-2 text-center">
+        <label className="switch" title="Data fixed?">
+          <input
+            type="checkbox"
+            checked={task.dataFixed ?? false}
+            onChange={(e) => onUpdate(task._id, { dataFixed: e.target.checked })}
+          />
+          <span className="track"><span className="thumb" /></span>
+        </label>
+      </td>
       <td className="px-2 py-2">
         <TextCell
           value={task.comments ?? ""}
@@ -642,14 +760,17 @@ function TaskRow({
           onSave={(v) => onUpdate(task._id, { comments: v })}
         />
       </td>
-      <td className="px-3 py-2 text-center">
-        <button
-          onClick={() => onDelete(task._id)}
-          title="Delete"
-          className="rounded px-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
-        >
-          ×
-        </button>
+      <td className="px-1 py-2 text-center">
+        <div className="flex items-center justify-center gap-1">
+          <NotesButton hasNotes={!!task.notes} onClick={() => onOpenNotes(task)} />
+          <button
+            onClick={() => onDelete(task._id)}
+            title="Delete"
+            className="rounded px-1.5 text-zinc-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+          >
+            ×
+          </button>
+        </div>
       </td>
     </tr>
   );
@@ -659,17 +780,17 @@ function ReopenButton({ reopened, onToggle }: { reopened: boolean; onToggle: () 
   return (
     <button
       onClick={onToggle}
-      title={reopened ? "Marked as reopened. Click to clear." : "Mark this task as reopened"}
+      aria-pressed={reopened}
+      title={reopened ? "Reopened. Click to clear." : "Mark as reopened"}
       className={
         reopened
-          ? "inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm hover:bg-amber-600"
-          : "inline-flex items-center gap-1 rounded-full border border-dashed border-zinc-300 px-2.5 py-1 text-[11px] font-medium text-zinc-500 hover:border-amber-500 hover:text-amber-600 dark:border-zinc-700"
+          ? "inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-500 text-white shadow-sm hover:bg-amber-600"
+          : "inline-flex h-7 w-7 items-center justify-center rounded-full border border-dashed border-zinc-300 text-zinc-400 hover:border-amber-500 hover:text-amber-600 dark:border-zinc-700"
       }
     >
-      <svg viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" />
       </svg>
-      {reopened ? "Reopened" : "Reopen"}
     </button>
   );
 }

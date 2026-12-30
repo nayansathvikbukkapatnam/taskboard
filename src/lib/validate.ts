@@ -1,6 +1,6 @@
-import { PRIORITIES, STATUSES, type PullRequest, type TaskInput } from "./constants";
+import { ENVIRONMENTS, PRIORITIES, STATUSES, type PullRequest, type TaskInput } from "./constants";
 
-const STRING_FIELDS = ["jiraKey", "details", "category", "comments"] as const;
+const STRING_FIELDS = ["jiraKey", "details", "category", "comments", "location", "notes"] as const;
 const MAX_PRS = 20;
 
 /** Keep only known fields, with light type checks. Unknown keys are dropped. */
@@ -18,6 +18,10 @@ export function pickTaskFields(body: unknown): Partial<TaskInput> {
   if (typeof src.status === "string" && (STATUSES as readonly string[]).includes(src.status)) {
     out.status = src.status as TaskInput["status"];
   }
+  if (typeof src.environment === "string" && (src.environment === "" || (ENVIRONMENTS as readonly string[]).includes(src.environment))) {
+    out.environment = src.environment as TaskInput["environment"];
+  }
+  if (typeof src.dataFixed === "boolean") out.dataFixed = src.dataFixed;
   if (typeof src.mergedToDev === "boolean") out.mergedToDev = src.mergedToDev;
   if (typeof src.reopened === "boolean") out.reopened = src.reopened;
   if (typeof src.mergedToMaster === "boolean") out.mergedToMaster = src.mergedToMaster;

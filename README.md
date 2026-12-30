@@ -2,7 +2,7 @@
 
 Personal daily task tracker for development work. One table, one user, backed by MongoDB Atlas.
 
-Columns: Jira number, task details, priority, category, merged to dev, pull requests (one or more, each tied to a repo), status, reopened, merged to master, comments.
+Columns: Jira number, task details, priority, category, environment (Dev/Stage/Prod), location/unit, merged to dev, pull requests (one or more, each tied to a repo), status, reopened, merged to master, data fixed, comments. Each task also has long-form notes, opened from the notes icon at the end of its row.
 
 ## Stack
 
@@ -38,6 +38,7 @@ Columns: Jira number, task details, priority, category, merged to dev, pull requ
 - Click any text cell to edit it inline. Enter saves, Escape cancels.
 - Priority, category and status are dropdowns; merged is a checkbox. Every change saves immediately.
 - Filter by clicking a status chip, choosing a category, or searching. "Hide done" is on by default.
+- The notes icon at the end of a row opens a dialog for longer text (cause, how to reproduce, fix). Cmd/Ctrl+Enter saves.
 - The × at the end of a row deletes the task after a confirmation.
 - PRs: click "+ PR" in a row, type a few letters of the repo, Enter, type the number, Enter. Each PR shows as a chip with an × to remove it. Repos you use most appear first.
 - "+ Categories" and "+ Repos" in the header open a popup to add, rename or delete entries. Renaming updates every task that uses it. An entry in use cannot be deleted.
