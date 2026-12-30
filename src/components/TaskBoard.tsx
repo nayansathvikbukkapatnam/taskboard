@@ -48,10 +48,9 @@ const STATUS_DOT: Record<Status, string> = {
 const ENV_STYLE: Record<string, string> = {
   "": "bg-zinc-100 text-zinc-400 dark:bg-zinc-800",
   Dev: "bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-200",
-  Stage: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
   Prod: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
 };
-const ENV_DOT: Record<string, string> = { "": "#d4d4d8", Dev: "#0ea5e9", Stage: "#f59e0b", Prod: "#ef4444" };
+const ENV_DOT: Record<string, string> = { "": "#d4d4d8", Dev: "#0ea5e9", Prod: "#ef4444" };
 
 const STAT_CLASS: Record<Status, string> = {
   "To Do": "stat-todo",

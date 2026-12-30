@@ -1,6 +1,6 @@
 export const PRIORITIES = ["Critical", "High", "Medium", "Low"] as const;
 export const STATUSES = ["To Do", "In Progress", "In Review", "Blocked", "Done"] as const;
-export const ENVIRONMENTS = ["Dev", "Stage", "Prod"] as const;
+export const ENVIRONMENTS = ["Dev", "Prod"] as const;
 
 /** Seeded into their collections the first time they are read while empty. */
 export const DEFAULT_CATEGORIES = ["Bug", "Feature", "Tech Debt", "Chore", "Research"];

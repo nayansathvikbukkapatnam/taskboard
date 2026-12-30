@@ -2,7 +2,7 @@
 
 Personal daily task tracker for development work. One table, one user, backed by MongoDB Atlas.
 
-Columns: Jira number, task details, priority, category, environment (Dev/Stage/Prod), location/unit, merged to dev, pull requests (one or more, each tied to a repo), status, reopened, merged to master, data fixed, comments. Each task also has long-form notes, opened from the notes icon at the end of its row.
+Columns: Jira number, task details, priority, category, environment (Dev/Prod), location/unit, merged to dev, pull requests (one or more, each tied to a repo), status, reopened, merged to master, data fixed, comments. Each task also has long-form notes, opened from the notes icon at the end of its row.
 
 ## Stack
 
